@@ -1,4 +1,4 @@
-# Airline-Reservation-System
+# Airline Reservation System
 
 ## UML Class Diagram
 
@@ -406,4 +406,5 @@ cssClass "Person,Passenger,RegularPassenger,FrequentFlyer,VIPPassenger,Admin,Dis
 cssClass "Seat,EconomySeat,BusinessSeat,FirstClassSeat,SeatMap,BookingStatus,Booking,Ticket,BookingManager,BookingPanel,TicketView" m3
 cssClass "Payable,Payment,CreditCardPayment,CashPayment,WalletPayment,PricingService,Invoice,PaymentManager,PaymentPanel,AirlineException,FlightNotFoundException,SeatNotAvailableException,BookingNotFoundException,InvalidPassengerException,PaymentFailedException,InsufficientFundsException,InvalidInputException" m4
 cssClass "Main,ReservationSystem,Navigator,MainFrame,AdminPanel,RadarView" m5
-cssClass "Comparable" jdk```
+cssClass "Comparable" jdk
+```
