@@ -31,7 +31,7 @@ public abstract class Person {
             throw new RuntimeException("SHA-256 algorithm not available", e);
         }
     }
-    public abstract  String getRole();
+    public abstract String getRole();
     public void displayInfo(){
         System.out.println("ID: " + id);
         System.out.println("Name: " + name);
