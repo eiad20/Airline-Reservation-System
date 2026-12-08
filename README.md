@@ -2,409 +2,427 @@
 
 ## UML Class Diagram
 
-Colors: M1 blue (flights), M2 green (users and storage), M3 orange (booking), M4 purple (payment and exceptions), M5 yellow (app shell), grey (JDK).
 
 ```mermaid
 classDiagram
 direction TB
 
-class Comparable~T~ {
+namespace flights_M1 {
+  class Searchable {
+    <<interface>>
+    +matches(keyword) boolean
+  }
+  class Flight {
+    <<abstract>>
+    -String flightId
+    -String origin
+    -String destination
+    -LocalDateTime departureTime
+    -LocalDateTime arrivalTime
+    -double basePrice
+    -Aircraft aircraft
+    -Airline airline
+    +calculatePrice() double*
+    +getFlightType() String*
+    +displayInfo() void
+    +compareTo(other) int
+    +getAircraft() Aircraft
+    +getAirline() Airline
+  }
+  class DomesticFlight
+  class InternationalFlight {
+    -boolean visaRequired
+    -double taxes
+  }
+  class CharterFlight {
+    -double fixedPrice
+    -int minPassengers
+  }
+  class Airline {
+    -String name
+    -String code
+  }
+  class Aircraft {
+    -String model
+    -int seatCapacity
+    -int seatsPerRow
+  }
+  class FlightManager {
+    -HashMap flights
+    +addFlight(f) void
+    +removeFlight(id) void
+    +findById(id) Flight
+    +search(origin, dest, date) List
+    +getAllFlights() List
+    +getSorted(cmp) List
+  }
+  class FlightComparators {
+    <<utility>>
+    +byPrice() Comparator
+    +byDeparture() Comparator
+    +byDuration() Comparator
+    +byDestination() Comparator
+  }
+}
+
+namespace util_M1_M5 {
+  class SortUtils {
+    <<utility>>
+    +sort(list) void
+    +sort(list, cmp) void
+  }
+  class IdGenerator {
+    <<utility>>
+    +next(prefix, start) String
+    +observe(id) void
+  }
+}
+
+namespace users_M2 {
+  class Person {
+    <<abstract>>
+    -String id
+    -String name
+    -String email
+    -String phone
+    -String passwordHash
+    +getRole() String*
+    +displayInfo() void
+    +checkPassword(plain) boolean
+  }
+  class Passenger {
+    -String passport
+    -String nationality
+    -List bookingIds
+    -double walletBalance
+    +addBookingId(id) void
+    +getBookingIds() List
+    +getWalletBalance() double
+    +deposit(amount) void
+    +withdraw(amount) void
+  }
+  class RegularPassenger
+  class FrequentFlyer {
+    -int miles
+    +getDiscountRate() double
+  }
+  class VIPPassenger {
+    -int extraBaggageKg
+    +getDiscountRate() double
+  }
+  class Admin
+  class Discountable {
+    <<interface>>
+    +getDiscountRate() double
+  }
+  class UserManager {
+    -HashMap users
+    +register(p) void
+    +login(email, password) Person
+    +findById(id) Passenger
+    +getAllPassengers() List
+    +getAllUsers() List
+    +removeUser(id) void
+    +restoreUser(p) void
+  }
+  class Validator {
+    <<utility>>
+    +validateEmail(email) void
+    +validatePassport(passport) void
+    +validateCard(number, expiry) void
+  }
+}
+
+namespace storage_M2 {
+  class FileStorage {
+    +saveAll(rs) void
+    +loadAll(rs) void
+  }
+  class DataSeeder {
+    +seed(rs) void
+  }
+  class CsvUtil {
+    <<utility>>
+    +quote(field) String
+    +writeLine(fields) String
+    +parseLine(line) List
+  }
+}
+
+namespace booking_M3 {
+  class Seat {
+    <<abstract>>
+    -String seatNumber
+    -boolean available
+    -double priceMultiplier
+    +getSeatClass() String*
+    +getExtraServices() List*
+    ~setAvailable(flag) void
+  }
+  class EconomySeat
+  class BusinessSeat
+  class FirstClassSeat
+  class SeatMap {
+    -String flightId
+    -List seats
+    +getAvailableSeats() List
+    +getSeat(number) Seat
+    +reserve(number) void
+    +release(number) void
+  }
+  class BookingStatus {
+    <<enumeration>>
+    PENDING
+    CONFIRMED
+    CANCELLED
+  }
+  class Booking {
+    -String bookingId
+    -Passenger passenger
+    -Flight flight
+    -Seat seat
+    -BookingStatus status
+    -LocalDateTime createdAt
+  }
+  class Ticket {
+    -String ticketId
+    -Booking booking
+  }
+  class BookingManager {
+    -HashMap bookings
+    +getSeatMap(flightId) SeatMap
+    +createBooking(p, f, s) Booking
+    +confirmBooking(id, paymentId) Ticket
+    +cancelBooking(id) void
+    +changeSeat(id, newSeat) void
+    +findBookingById(id) Booking
+    +getBookingsByPassenger(pid) List
+    +getAllBookings() List
+    +getTicket(bookingId) Ticket
+    +restoreBooking(b) void
+  }
+}
+
+namespace payment_M4 {
+  class Payable {
+    <<interface>>
+    +processPayment(amount) boolean
+    +refund(amount) void
+  }
+  class Payment {
+    <<abstract>>
+    -String paymentId
+    -String bookingId
+    -double amount
+    -PaymentStatus status
+    -Passenger payer
+    +setBookingId(id) void
+    +setAmount(a) void
+    +getPayer() Passenger
+  }
+  class CreditCardPayment {
+    -String cardNumber
+    -String expiry
+  }
+  class CashPayment
+  class WalletPayment
+  class PaymentStatus {
+    <<enumeration>>
+    PENDING
+    COMPLETED
+    FAILED
+    REFUNDED
+  }
+  class PricingService {
+    -double SERVICE_FEE
+    +calculateFinalPrice(f, s, p) double
+    +round2(value) double
+  }
+  class Invoice {
+    -Booking booking
+    -Payment payment
+  }
+  class PaymentManager {
+    -HashMap payments
+    +pay(b, method) Payment
+    +refund(bookingId) void
+    +getHistory(passengerId) List
+    +getAllPayments() List
+    +generateInvoice(b, p) Invoice
+    +restorePayment(p) void
+  }
+}
+
+namespace exceptions_M4 {
+  class AirlineException {
+    <<checked>>
+  }
+  class FlightNotFoundException
+  class SeatNotAvailableException
+  class BookingNotFoundException
+  class InvalidPassengerException
+  class PaymentFailedException
+  class InsufficientFundsException
+  class InvalidInputException {
+    <<unchecked>>
+  }
+}
+
+namespace app_and_ui_M5 {
+  class Main {
+    +main(args) void
+  }
+  class ReservationSystem {
+    -FlightManager flightManager
+    -UserManager userManager
+    -BookingManager bookingManager
+    -PaymentManager paymentManager
+    +bookAndPay(p, flightId, seat, method) Booking
+    +getFlightManager() FlightManager
+    +getUserManager() UserManager
+    +getBookingManager() BookingManager
+    +getPaymentManager() PaymentManager
+  }
+  class Navigator {
+    +goTo(screen) void
+  }
+  class Screen {
+    <<enumeration>>
+    LOGIN
+    FLIGHT_SEARCH
+    BOOKING
+    PAYMENT
+    MY_BOOKINGS
+    ADMIN
+  }
+  class MainFrame
+  class UiErrors {
+    <<utility>>
+    +run(action) void
+  }
+  class AdminPanel
+  class RadarView
+  class FlightSearchPanel
+  class LoginPanel
+  class MyBookingsPanel
+  class BookingPanel
+  class TicketView
+  class PaymentPanel
+}
+
+class Comparable {
   <<interface>>
-  +compareTo(T other) int
-}
+}
+class RuntimeException
 
- class Flight {
-   <<abstract>>
-   -String flightId
-   -String origin
-   -String destination
-   -LocalDateTime departureTime
-   -LocalDateTime arrivalTime
-   -double basePrice
-   -Aircraft aircraft
-   -Airline airline
-   +calculatePrice()* double
-   +getFlightType()* String
-   +displayInfo() void
-   +compareTo(Flight other) int
-   +matches(String keyword) boolean
-   +getDuration() Duration
-   +getAircraft() Aircraft
-   +getAirline() Airline
- }
- class DomesticFlight {
-   -double domesticFee
-   +calculatePrice() double
-   +getFlightType() String
- }
- class InternationalFlight {
-   -boolean visaRequired
-   -double taxRate
-   +calculatePrice() double
-   +getFlightType() String
- }
- class CharterFlight {
-   -double fixedPrice
-   -int minPassengers
-   +calculatePrice() double
-   +getFlightType() String
- }
- class Airline {
-   -String name
-   -String code
-   +addFlight(Flight f) void
-   +removeFlight(String flightId) void
- }
- class Aircraft {
-   -String model
-   -int seatCapacity
-   -int seatsPerRow
-   +getSeatCapacity() int
-   +getSeatsPerRow() int
- }
- class Searchable {
-   <<interface>>
-   +matches(String keyword) boolean
- }
- class FlightManager {
-   +addFlight(Flight f) void
-   +removeFlight(String id) void
-   +findById(String id) Flight
-   +search(String o, String d, LocalDate dt) List~Flight~
-   +getAllFlights() List~Flight~
-   +getSorted(Comparator~Flight~ c) List~Flight~
- }
- class FlightComparators {
-   +byPrice()$ Comparator~Flight~
-   +byDeparture()$ Comparator~Flight~
-     +byDuration()$ Comparator~Flight~
-    +byDestination()$ Comparator~Flight~
-   }
-   class SortUtils {
-     +sort(List~T~ list)$ void
-     +sort(List~T~ list, Comparator~T~ cmp)$ void
-   }
-   class FlightSearchPanel
-
- class Person {
-   <<abstract>>
-   -String id
-   -String name
-   -String email
-   -String phone
-   -String password
-   +getRole()* String
-   +displayInfo() void
- }
- class Passenger {
-   -String passportNumber
-   -String nationality
-   -List~String~ bookingIds
-   -double walletBalance
-   +addBookingId(String id) void
-   +getBookingIds() List~String~
-   +getWalletBalance() double
-   +deposit(double amt) void
-   +withdraw(double amt) void
- }
- class RegularPassenger {
-   +getRole() String
- }
- class FrequentFlyer {
-   -int miles
-   +addMiles(int m) void
-   +redeemMiles(int m) boolean
-   +getDiscountRate() double
-   +getRole() String
- }
- class VIPPassenger {
-   -int extraBaggageKg
-   +getDiscountRate() double
-   +getRole() String
- }
- class Admin {
-   +getRole() String
- }
- class Discountable {
-   <<interface>>
-   +getDiscountRate() double
- }
- class UserManager {
-   +register(Person p) void
-   +login(String email, String pw) Person
-   +findById(String id) Passenger
-   +getAllPassengers() List~Passenger~
-   +removeUser(String id) void
-   +restoreUser(Person p) void
- }
- class Validator {
-   +validateEmail(String e)$ void
-   +validatePassport(String p)$ void
-   +validateCard(String no, String exp)$ void
- }
-    class FileStorage {
-     +saveAll(ReservationSystem rs) void
-     +loadAll(ReservationSystem rs) void
-   }
-   class DataSeeder {
-     +seed(ReservationSystem rs) void
-   }
-   class LoginPanel
-   class MyBookingsPanel
-
- class Seat {
-   <<abstract>>
-   -String seatNumber
-   -boolean available
-   -double priceMultiplier
-   +getSeatClass()* String
-   +getExtraServices()* String
- }
- class EconomySeat {
-   +getSeatClass() String
-   +getExtraServices() String
- }
- class BusinessSeat {
-   +getSeatClass() String
-   +getExtraServices() String
- }
- class FirstClassSeat {
-   +getSeatClass() String
-   +getExtraServices() String
- }
- class SeatMap {
-   -String flightId
-   +getAvailableSeats() List~Seat~
-   +getSeat(String seatNumber) Seat
-   +reserve(String seatNumber) void
-   +release(String seatNumber) void
- }
- class BookingStatus {
-   <<enumeration>>
-   PENDING
-   CONFIRMED
-   CANCELLED
- }
- class Booking {
-   -String bookingId
-   -BookingStatus status
-   -LocalDateTime bookingDate
-   -String paymentId
- }
- class Ticket {
-   -String ticketId
-   +displayTicket() void
- }
- class BookingManager {
-   +getSeatMap(String flightId) SeatMap
-   +createBooking(Passenger p, Flight f, Seat s) Booking
-   +confirmBooking(String bId, String payId) Ticket
-   +cancelBooking(String bId) void
-   +changeSeat(String bId, String seatNo) void
-   +findBookingById(String id) Booking
-   +getBookingsByPassenger(String pid) List~Booking~
-   +getAllBookings() List~Booking~
-   +restoreBooking(Booking b) void
- }
- class BookingPanel
-    class TicketView
-
- class Payable {
-   <<interface>>
-   +processPayment(double amount) boolean
-   +refund(double amount) void
- }
- class Payment {
-   <<abstract>>
-   -String paymentId
-   -String bookingId
-   -Passenger payer
-   -double amount
-   -LocalDateTime date
-   -PaymentStatus status
-   +setBookingId(String id) void
-   +setAmount(double a) void
-   +getPayer() Passenger
- }
- class CreditCardPayment {
-   -String cardNumber
-   -String expiry
-   +processPayment(double amount) boolean
-   +refund(double amount) void
- }
- class CashPayment {
-   +processPayment(double amount) boolean
-   +refund(double amount) void
- }
- class WalletPayment {
-   +processPayment(double amount) boolean
-   +refund(double amount) void
- }
- class PricingService {
-   +calculateFinalPrice(Flight f, Seat s, Passenger p) double
-   +round2(double v)$ double
- }
- class Invoice {
-   -String invoiceId
-   +print() void
- }
- class PaymentManager {
-   +pay(Booking b, Payment method) Payment
-   +refund(String bookingId) void
-   +getHistory(String pid) List~Payment~
-   +getAllPayments() List~Payment~
-   +generateInvoice(Booking b, Payment p) Invoice
-   +restorePayment(Payment p) void
- }
- class PaymentPanel
-
- class AirlineException {
-   <<checked>>
- }
- class FlightNotFoundException {
-   <<checked>>
- }
- class SeatNotAvailableException {
-   <<checked>>
- }
- class BookingNotFoundException {
-   <<checked>>
- }
-    class InvalidPassengerException {
-     <<checked>>
-   }
-   class PaymentFailedException {
-     <<checked>>
-   }
-   class InsufficientFundsException {
-     <<checked>>
-   }
-   class InvalidInputException {
-     <<unchecked>>
-   }
-
- class Main {
-   +main(String[] args)$ void
- }
- class ReservationSystem {
-   -FlightManager flightManager
-   -UserManager userManager
-   -BookingManager bookingManager
-   -PaymentManager paymentManager
-   -PricingService pricingService
-   +bookAndPay(Passenger p, String fid, String seat, Payment m) Booking
- }
- class Navigator {
-   +goTo(Screen s) void
- }
- class MainFrame
- class AdminPanel
- class RadarView
-
-%% ---------- M1 relationships ----------
-Comparable <|.. Flight
-Searchable <|.. Flight
+%% M1 flights
 Flight <|-- DomesticFlight
 Flight <|-- InternationalFlight
 Flight <|-- CharterFlight
-Airline "1" o-- "*" Flight : operates
-Airline "1" o-- "*" Aircraft : owns
-Flight "*" --> "1" Aircraft : flown by
-FlightManager "1" o-- "*" Flight : manages
-FlightManager ..> SortUtils : uses
-FlightManager ..> FlightComparators : uses
+Flight ..|> Searchable
+Flight ..|> Comparable
+Flight --> Airline
+Flight --> Aircraft
+FlightManager o-- Flight
+FlightManager ..> SortUtils
+FlightManager ..> FlightComparators
+FlightManager ..> FlightNotFoundException
 FlightComparators ..> Flight
-SortUtils ..> Comparable : T extends
-FlightSearchPanel ..> FlightManager
 
-%% ---------- M2 relationships ----------
+%% M2 users
 Person <|-- Passenger
 Person <|-- Admin
 Passenger <|-- RegularPassenger
 Passenger <|-- FrequentFlyer
 Passenger <|-- VIPPassenger
-Discountable <|.. FrequentFlyer
-Discountable <|.. VIPPassenger
-UserManager "1" o-- "*" Person : manages
-UserManager ..> Validator : uses
+FrequentFlyer ..|> Discountable
+VIPPassenger ..|> Discountable
+UserManager o-- Person
+UserManager ..> Validator
+UserManager ..> InvalidInputException
+UserManager ..> InvalidPassengerException
+Passenger ..> InsufficientFundsException
+Validator ..> InvalidInputException
+
+%% M2 storage
+FileStorage ..> CsvUtil
+FileStorage ..> IdGenerator
 FileStorage ..> ReservationSystem
+DataSeeder ..> IdGenerator
 DataSeeder ..> ReservationSystem
-LoginPanel ..> UserManager
-MyBookingsPanel ..> BookingManager
 
-%% ---------- M3 relationships ----------
+%% M3 booking
 Seat <|-- EconomySeat
-Seat <|-- BusinessSeat
+Seat <|-- BusinessSeat
 Seat <|-- FirstClassSeat
-SeatMap "1" *-- "*" Seat : contains
-SeatMap "1" --> "1" Flight : belongs to
-SeatMap ..> Aircraft : built from
-Booking "*" --> "1" Passenger
-Booking "*" --> "1" Flight
-Booking "*" --> "1" Seat
+SeatMap o-- Seat
+Booking --> Passenger
+Booking --> Flight
+Booking --> Seat
 Booking --> BookingStatus
-Ticket "1" --> "1" Booking : issued for
-BookingManager "1" o-- "*" Booking
-BookingManager "1" o-- "*" SeatMap
-BookingManager ..> Ticket : creates
-BookingManager ..> Passenger : addBookingId
-BookingPanel ..> BookingManager
-TicketView ..> Ticket
+Ticket --> Booking
+BookingManager o-- Booking
+BookingManager o-- SeatMap
+BookingManager ..> Ticket
+BookingManager ..> IdGenerator
+BookingManager ..> SeatNotAvailableException
+BookingManager ..> BookingNotFoundException
+BookingManager ..> FlightNotFoundException
 
-%% ---------- M4 relationships ----------
+%% M4 payment
 Payable <|.. Payment
 Payment <|-- CreditCardPayment
 Payment <|-- CashPayment
 Payment <|-- WalletPayment
-Payment "*" --> "1" Passenger : payer
-WalletPayment ..> Passenger : withdraw / deposit
-PaymentManager "1" o-- "*" Payment
-PaymentManager ..> PricingService : uses
-PaymentManager ..> Invoice : generates
+Payment --> Passenger
+Payment --> PaymentStatus
+PaymentManager o-- Payment
+PaymentManager ..> PricingService
+PaymentManager ..> Invoice
+PaymentManager ..> IdGenerator
+PricingService ..> Discountable
+CreditCardPayment ..> Validator
+CreditCardPayment ..> PaymentFailedException
+WalletPayment ..> Passenger
 Invoice --> Booking
 Invoice --> Payment
-Payment ..> Booking : pays for
-PricingService ..> Flight
-PricingService ..> Seat
-PricingService ..> Discountable
-PaymentPanel ..> ReservationSystem
 
+%% M4 exceptions
 AirlineException <|-- FlightNotFoundException
 AirlineException <|-- SeatNotAvailableException
 AirlineException <|-- BookingNotFoundException
 AirlineException <|-- InvalidPassengerException
 AirlineException <|-- PaymentFailedException
 PaymentFailedException <|-- InsufficientFundsException
+RuntimeException <|-- InvalidInputException
 
-%% ---------- M5 relationships ----------
+%% M5 app and UI
 Main ..> ReservationSystem
 Main ..> MainFrame
-ReservationSystem *-- FlightManager
-ReservationSystem *-- UserManager
-ReservationSystem *-- BookingManager
-ReservationSystem *-- PaymentManager
-ReservationSystem *-- PricingService
-MainFrame --> ReservationSystem
+ReservationSystem o-- FlightManager
+ReservationSystem o-- UserManager
+ReservationSystem o-- BookingManager
+ReservationSystem o-- PaymentManager
 MainFrame --> Navigator
-Navigator o-- LoginPanel
-Navigator o-- FlightSearchPanel
-Navigator o-- BookingPanel
-Navigator o-- PaymentPanel
-Navigator o-- MyBookingsPanel
-Navigator o-- AdminPanel
-MainFrame *-- RadarView
-
-%% ---------- Module colors ----------
-classDef m1 fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#000
-classDef m2 fill:#dcfce7,stroke:#15803d,stroke-width:2px,color:#000
-classDef m3 fill:#ffedd5,stroke:#c2410c,stroke-width:2px,color:#000
-classDef m4 fill:#f3e8ff,stroke:#7e22ce,stroke-width:2px,color:#000
-classDef m5 fill:#fef9c3,stroke:#a16207,stroke-width:2px,color:#000
-classDef jdk fill:#e5e7eb,stroke:#6b7280,stroke-dasharray:4,color:#000
-cssClass "Flight,DomesticFlight,InternationalFlight,CharterFlight,Airline,Aircraft,Searchable,FlightManager,FlightComparators,SortUtils,FlightSearchPanel" m1
-cssClass "Person,Passenger,RegularPassenger,FrequentFlyer,VIPPassenger,Admin,Discountable,UserManager,Validator,FileStorage,DataSeeder,LoginPanel,MyBookingsPanel" m2
-cssClass "Seat,EconomySeat,BusinessSeat,FirstClassSeat,SeatMap,BookingStatus,Booking,Ticket,BookingManager,BookingPanel,TicketView" m3
-cssClass "Payable,Payment,CreditCardPayment,CashPayment,WalletPayment,PricingService,Invoice,PaymentManager,PaymentPanel,AirlineException,FlightNotFoundException,SeatNotAvailableException,BookingNotFoundException,InvalidPassengerException,PaymentFailedException,InsufficientFundsException,InvalidInputException" m4
-cssClass "Main,ReservationSystem,Navigator,MainFrame,AdminPanel,RadarView" m5
-cssClass "Comparable" jdk
+Navigator --> Screen
+MainFrame o-- FlightSearchPanel
+MainFrame o-- LoginPanel
+MainFrame o-- MyBookingsPanel
+MainFrame o-- BookingPanel
+MainFrame o-- PaymentPanel
+MainFrame o-- AdminPanel
+BookingPanel ..> TicketView
+AdminPanel ..> RadarView
+FlightSearchPanel ..> UiErrors
+LoginPanel ..> UiErrors
+MyBookingsPanel ..> UiErrors
+BookingPanel ..> UiErrors
+PaymentPanel ..> UiErrors
+AdminPanel ..> UiErrors
+FlightSearchPanel ..> ReservationSystem
+LoginPanel ..> ReservationSystem
+MyBookingsPanel ..> ReservationSystem
+BookingPanel ..> ReservationSystem
+PaymentPanel ..> ReservationSystem
+AdminPanel ..> ReservationSystem
 ```
