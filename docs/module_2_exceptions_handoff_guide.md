@@ -1,6 +1,6 @@
 # Module 2 & Exceptions — Team Handoff Documentation
 
-This document summarizes the completed classes and contracts for **`airline.exceptions`** (shared across all modules) and **`airline.users`** (Module 2 models & validation) so Modules 1, 3, 4, and 5 can compile and integrate immediately.
+This document summarizes the completed classes, managers, and contracts for **`airline.exceptions`** (shared across all modules) and **`airline.users`** (Module 2 models, validation, and user management) so Modules 1, 3, 4, and 5 can compile and integrate immediately.
 
 ---
 
@@ -47,6 +47,7 @@ public interface Discountable {
 * **Key Methods:**
   * `public abstract String getRole()`
   * `public static String hashPassword(String plainPassword)` — Hashes plain-text passwords using SHA-256 before passing into constructors.
+  * `public boolean checkPassword(String plainPassword)` — Hashes `plainPassword` and compares it against `passwordHash`.
   * `public void displayInfo()` — Prints formatted user details to the console.
   * `equals(Object)` & `hashCode()` — Based strictly on `id`.
 
@@ -91,7 +92,22 @@ All validation methods are `public static void` and throw `InvalidInputException
 
 ---
 
-## 4. Next Steps for Module 2
-1. Implement `UserManager` (`register`, `login`, `findById`, `getAllPassengers`, `getAllUsers`, `removeUser`, `restoreUser`).
-2. Coordinate with **Module 1** on `Flight` subclass constructors (`DomesticFlight`, `InternationalFlight`, `CharterFlight`) and implement `DataSeeder` so all modules have seeded test data.
-3. Implement `CsvUtil` and `FileStorage` (`saveAll` / `loadAll`).
+## 4. User Management (`airline.users.UserManager`)
+
+`UserManager` is implemented and unit-tested, backed by a `Map<String, Person>` keyed by normalized uppercase user IDs (`id.trim().toUpperCase()`).
+
+| Method | Behavior & Exceptions |
+| :--- | :--- |
+| `void register(Person person)` | Validates non-null user, unique ID, unique case-insensitive email, and all `Validator` rules (`email`, `phone`, `name`, plus `passport` and `nationality` for `Passenger` subtypes). Throws `InvalidInputException` on failure. |
+| `Person login(String email, String rawPassword)` | Validates non-blank inputs, matches email case-insensitively (`trim()`), and verifies password via `p.checkPassword(rawPassword)`. Throws `InvalidInputException("Invalid email or password")` if not found or invalid. |
+| `Person findById(String id)` | Validates non-blank ID and returns the matching `Person`. **Throws `InvalidInputException("User not found")` if no match exists** (does not return `null`). |
+| `void restoreUser(Person person)` | Inserts `person` directly into storage without running `Validator` (for `FileStorage.loadAll`). Throws `InvalidInputException` if `person == null`. |
+| `void removeUser(String id)` | Validates non-blank ID and removes the user. Throws `InvalidInputException("User not found")` if the ID does not exist. |
+| `List<Person> getAllUsers()` | Returns a defensive `List<Person>` copy of all registered users. |
+| `List<Passenger> getAllPassengers()` | Returns a `List<Passenger>` filtered to `Passenger` subtypes only (excludes `Admin`). |
+
+---
+
+## 5. Next Steps for Module 2
+1. Coordinate with **Module 1** on `Flight` subclass constructors (`DomesticFlight`, `InternationalFlight`, `CharterFlight`) and implement `DataSeeder` so all modules have seeded test data.
+2. Implement `CsvUtil` and `FileStorage` (`saveAll` / `loadAll`), wiring `UserManager.restoreUser(...)` for user persistence.
