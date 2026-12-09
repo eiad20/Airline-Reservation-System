@@ -31,6 +31,9 @@ public abstract class Person {
             throw new RuntimeException("SHA-256 algorithm not available", e);
         }
     }
+    public boolean checkPassword(String plainPassword) {
+        return plainPassword != null && Objects.equals(this.passwordHash, hashPassword(plainPassword));
+    }
     public abstract String getRole();
     public void displayInfo(){
         System.out.println("ID: " + id);
