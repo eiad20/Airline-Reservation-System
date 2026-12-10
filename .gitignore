@@ -1,4 +1,18 @@
+# Build output
 out/
+out-test/
+target/
+build/
+*.class
+
+# IDE files
 .idea/
 *.iml
-out-test/
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS metadata
+.DS_Store
+Thumbs.db
