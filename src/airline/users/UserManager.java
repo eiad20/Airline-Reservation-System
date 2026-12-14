@@ -1,6 +1,7 @@
 package airline.users;
 
 import airline.exceptions.InvalidInputException;
+import airline.exceptions.InvalidPassengerException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -17,6 +18,7 @@ public class UserManager {
         if (person == null) {
             throw new InvalidInputException("User can't be null");
         }
+        Validator.validateNonBlank(person.getId(), "User ID");
         String key = person.getId().trim().toUpperCase();
         if (users.containsKey(key)) {
             throw new InvalidInputException("User already exists");
@@ -54,31 +56,36 @@ public class UserManager {
         throw new InvalidInputException("Invalid email or password");
     }
 
-    public Person findById(String id) {
+    public Passenger findById(String id) throws InvalidPassengerException {
         if (id == null || id.isBlank()) {
             throw new InvalidInputException("User ID cannot be blank.");
         }
-        Person p = users.get(id.trim().toUpperCase());
+        String key = id.trim().toUpperCase();
+        Person p = users.get(key);
         if (p == null) {
-            throw new InvalidInputException("User not found");
+            throw new InvalidPassengerException(key);
         }
-        return p;
+        if (!(p instanceof Passenger passenger)) {
+            throw new InvalidPassengerException(key, "User is not a passenger: " + key);
+        }
+        return passenger;
     }
 
     public void restoreUser(Person person) {
         if (person == null) {
             throw new InvalidInputException("User can't be null");
         }
+        Validator.validateNonBlank(person.getId(), "User ID");
         users.put(person.getId().trim().toUpperCase(), person);
     }
 
-    public void removeUser(String id) {
+    public void removeUser(String id) throws InvalidPassengerException {
         if (id == null || id.isBlank()) {
             throw new InvalidInputException("User ID cannot be blank.");
         }
         String key = id.trim().toUpperCase();
         if (users.remove(key) == null) {
-            throw new InvalidInputException("User not found");
+            throw new InvalidPassengerException(key);
         }
     }
 

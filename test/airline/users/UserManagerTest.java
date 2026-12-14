@@ -1,6 +1,7 @@
 package airline.users;
 
 import airline.exceptions.InvalidInputException;
+import airline.exceptions.InvalidPassengerException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -115,29 +116,47 @@ class UserManagerTest {
     }
 
     @Test
-    void findById_handlesCaseInsensitiveLookupAndRejectsInvalidIds() {
+    void findById_handlesCaseInsensitiveLookupAndRejectsInvalidOrAdminIds() throws InvalidPassengerException {
         userManager.register(passenger);
+        userManager.register(admin);
 
         assertEquals(passenger, userManager.findById("  ps-1001 "));
-        assertThrows(InvalidInputException.class, () -> userManager.findById("PS-9999"));
+
+        InvalidPassengerException missingEx = assertThrows(
+                InvalidPassengerException.class,
+                () -> userManager.findById("PS-9999")
+        );
+        assertEquals("PS-9999", missingEx.getPassengerId());
+
+        InvalidPassengerException adminEx = assertThrows(
+                InvalidPassengerException.class,
+                () -> userManager.findById("AD-1001")
+        );
+        assertEquals("AD-1001", adminEx.getPassengerId());
+
         assertThrows(InvalidInputException.class, () -> userManager.findById(null));
         assertThrows(InvalidInputException.class, () -> userManager.findById("   "));
     }
 
     @Test
-    void removeUser_removesExistingAndThrowsForMissingOrBlank() {
+    void removeUser_removesExistingAndThrowsForMissingOrBlank() throws InvalidPassengerException {
         userManager.register(passenger);
 
         userManager.removeUser("ps-1001");
         assertTrue(userManager.getAllUsers().isEmpty());
 
-        assertThrows(InvalidInputException.class, () -> userManager.removeUser("PS-1001"));
+        InvalidPassengerException missingEx = assertThrows(
+                InvalidPassengerException.class,
+                () -> userManager.removeUser("PS-1001")
+        );
+        assertEquals("PS-1001", missingEx.getPassengerId());
+
         assertThrows(InvalidInputException.class, () -> userManager.removeUser("  "));
         assertThrows(InvalidInputException.class, () -> userManager.removeUser(null));
     }
 
     @Test
-    void restoreUser_restoresDirectlyAndRejectsNull() {
+    void restoreUser_restoresDirectlyAndRejectsNull() throws InvalidPassengerException {
         assertThrows(InvalidInputException.class, () -> userManager.restoreUser(null));
 
         userManager.restoreUser(passenger);
