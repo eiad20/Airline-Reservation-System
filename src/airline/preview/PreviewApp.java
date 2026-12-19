@@ -308,8 +308,8 @@ public class PreviewApp extends Application {
     private static Passenger buildSamplePassenger() {
         VIPPassenger passenger = new VIPPassenger(
                 "PS-2001",
-                "Ziad Salama",
-                "ziad@airline.com",
+                "Eiad Salama",
+                "eiad@airline.com",
                 "+201012345678",
                 Person.hashPassword("previewPass"),
                 "EG849201",
@@ -363,13 +363,13 @@ public class PreviewApp extends Application {
         private final Map<String, Entry> entries = new LinkedHashMap<>();
 
         PreviewBookingService() {
-            add(new Entry("BK-4001", "PS-2001", "Ziad Salama", "FL-1001",
+            add(new Entry("BK-4001", "PS-2001", "Eiad Salama", "FL-1001",
                     "CAI → LHR", "Today, 14:30", "2A", "First", "CONFIRMED", 1635.0,
                     List.of("1A", "1D", "2C", "3A", "3D", "4B")));
-            add(new Entry("BK-4002", "PS-2001", "Ziad Salama", "FL-1002",
+            add(new Entry("BK-4002", "PS-2001", "Eiad Salama", "FL-1002",
                     "DXB → IST", "Tomorrow, 09:15", "5C", "Business", "CONFIRMED", 705.0,
                     List.of("4A", "4D", "5B", "6A", "6C", "7D")));
-            add(new Entry("BK-4003", "PS-2001", "Ziad Salama", "FL-1008",
+            add(new Entry("BK-4003", "PS-2001", "Eiad Salama", "FL-1008",
                     "RUH → JED", "In 3 hours", "14A", "Economy", "PENDING", 141.0,
                     List.of("12B", "13C", "14C", "14D", "15A", "15D")));
         }
