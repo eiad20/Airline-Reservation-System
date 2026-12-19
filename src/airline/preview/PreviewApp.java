@@ -61,7 +61,6 @@ public class PreviewApp extends Application {
 
     private PassportCover activeCover;
     private PassportOverlay activeOverlay;
-    private Person currentUser;
     private String currentScreen = "RADAR";
 
     /**
@@ -192,7 +191,6 @@ public class PreviewApp extends Application {
     }
 
     private void setCurrentUser(Person user) {
-        this.currentUser = user;
         Passenger passenger = (user instanceof Passenger p) ? p : null;
 
         userStatusLabel.setText(user == null
