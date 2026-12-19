@@ -109,6 +109,15 @@ public class BookingManager {
         if (seat == null) {
             throw new InvalidInputException("Seat cannot be null.");
         }
+        LocalDateTime now = clock.get();
+        if (!now.isBefore(flight.getArrivalTime())) {
+            throw new InvalidInputException(
+                    "Cannot book flight " + flight.getFlightId() + ": the flight has already arrived.");
+        }
+        if (!now.isBefore(flight.getDepartureTime())) {
+            throw new InvalidInputException(
+                    "Cannot book flight " + flight.getFlightId() + ": the flight has already departed.");
+        }
         SeatMap seatMap = getOrCreateSeatMap(flight);
         Seat canonicalSeat = seatMap.getSeat(seat.getSeatNumber());
         seatMap.reserve(canonicalSeat.getSeatNumber());

@@ -82,6 +82,7 @@ public class MainFrame extends StackPane {
                 t.getFlightId(), t.getRoute(), t.getDepartureText(), t.getSeatNumber(), t.getSeatClass(), t.getPrice()));
         bookings.setOnTrackFlight(id -> { Navigator.goTo(Screen.RADAR); radar.focusFlight(id); });
         bookings.setOnWalletChanged(this::refreshWallet);
+        bookings.setOnRequestAddFunds(amount -> openWalletTopUp(amount, Screen.BOOKINGS));
         admin.setOnDataChanged(this::saveQuietly);
 
         screens.put(Screen.LOGIN, login);
@@ -182,6 +183,17 @@ public class MainFrame extends StackPane {
                 }
             }
         });
+        paymentHost.getChildren().setAll(panel);
+        Navigator.goTo(Screen.PAYMENT);
+    }
+
+    // opens PaymentPanel in Wallet Top-Up mode so adding funds requires Card or Cash payment
+    private void openWalletTopUp(double amount, Screen returnScreen) {
+        if (!(user instanceof Passenger passenger)) return;
+        abandonCheckout();
+        var panel = new PaymentPanel(rs.getPaymentManager(), passenger, amount);
+        panel.setOnWalletChanged(this::refreshWallet);
+        panel.setOnBack(() -> Navigator.goTo(returnScreen));
         paymentHost.getChildren().setAll(panel);
         Navigator.goTo(Screen.PAYMENT);
     }
@@ -333,6 +345,7 @@ public class MainFrame extends StackPane {
             overlay = new PassportOverlay(passenger, new BookingStampSource(rs));
             overlay.setCoverNode(cover);
             overlay.setOnWalletChanged(this::refreshWallet);
+            overlay.setOnRequestAddFunds(amount -> openWalletTopUp(amount, Screen.RADAR));
             cover.setOnCoverClick(overlay::open);
             StackPane.setAlignment(cover, Pos.TOP_RIGHT);
             StackPane.setMargin(cover, new Insets(56, 18, 0, 0));

@@ -3,10 +3,12 @@ package airline.ui;
 import airline.ReservationSystem;
 import airline.booking.SeatMap;
 import airline.exceptions.AirlineException;
+import airline.exceptions.InvalidInputException;
 import airline.flights.Flight;
 import airline.flights.FlightComparators;
 import airline.users.Passenger;
 import airline.util.SortUtils;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -100,6 +102,8 @@ public class FlightsPanel extends VBox {
     public void refresh() {
         List<Flight> results = rs.getFlightManager().search(
                 origin.getText(), destination.getText(), date.getValue());
+        LocalDateTime now = LocalDateTime.now();
+        results.removeIf(f -> !f.getDepartureTime().isAfter(now));
         SortUtils.sort(results, comparatorFor(sort.getValue()));
         table.getItems().setAll(results);
     }
@@ -156,6 +160,10 @@ public class FlightsPanel extends VBox {
             return;
         }
         UiErrors.run(() -> {
+            if (!flight.getDepartureTime().isAfter(LocalDateTime.now())) {
+                throw new InvalidInputException(
+                        "Cannot book flight " + flight.getFlightId() + ": the flight has already departed.");
+            }
             SeatMap map = rs.getBookingManager().getSeatMap(flight.getFlightId());
             if (map.getAvailableCount() <= 0) {
                 throw new AirlineException("Flight " + flight.getFlightId() + " is fully booked.");

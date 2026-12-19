@@ -30,6 +30,7 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -63,9 +64,10 @@ public class MyBookingsPanel extends StackPane {
         private final String status;
         private final double price;
         private final List<String> availableSeats;
+        private final String modificationLockReason;
 
         /**
-         * Creates an immutable booking card summary.
+         * Creates an immutable booking card summary (modifiable by default).
          */
         public BookingSummary(
                 String bookingId,
@@ -77,6 +79,24 @@ public class MyBookingsPanel extends StackPane {
                 String status,
                 double price,
                 List<String> availableSeats) {
+            this(bookingId, flightId, route, departureText, seatNumber, seatClass, status, price, availableSeats, null);
+        }
+
+        /**
+         * Creates an immutable booking card summary with an optional modification lock reason
+         * (e.g., when the flight is already in the air, landed, or within the pre-departure cutoff).
+         */
+        public BookingSummary(
+                String bookingId,
+                String flightId,
+                String route,
+                String departureText,
+                String seatNumber,
+                String seatClass,
+                String status,
+                double price,
+                List<String> availableSeats,
+                String modificationLockReason) {
             this.bookingId = bookingId;
             this.flightId = flightId;
             this.route = route;
@@ -88,6 +108,9 @@ public class MyBookingsPanel extends StackPane {
             this.availableSeats = availableSeats == null
                     ? Collections.emptyList()
                     : List.copyOf(availableSeats);
+            this.modificationLockReason = (modificationLockReason == null || modificationLockReason.isBlank())
+                    ? null
+                    : modificationLockReason.trim();
         }
 
         public String getBookingId() { return bookingId; }
@@ -99,6 +122,8 @@ public class MyBookingsPanel extends StackPane {
         public String getStatus() { return status; }
         public double getPrice() { return price; }
         public List<String> getAvailableSeats() { return availableSeats; }
+        public boolean isModifiable() { return modificationLockReason == null; }
+        public String getModificationLockReason() { return modificationLockReason; }
     }
 
     /**
@@ -219,6 +244,7 @@ public class MyBookingsPanel extends StackPane {
 
     private Consumer<TicketSummary> onViewTicket;
     private Consumer<String> onTrackFlight;
+    private Consumer<Double> onRequestAddFunds;
     private Runnable onWalletChanged;
     private Passenger currentPassenger;
     private boolean modalOpen = false;
@@ -304,6 +330,14 @@ public class MyBookingsPanel extends StackPane {
     }
 
     /**
+     * Sets an optional handler invoked when the passenger chooses an amount to add to their wallet,
+     * redirecting them to the PaymentPanel instead of depositing directly.
+     */
+    public void setOnRequestAddFunds(Consumer<Double> onRequestAddFunds) {
+        this.onRequestAddFunds = onRequestAddFunds;
+    }
+
+    /**
      * Sets an optional handler invoked after funds are deposited into the passenger's wallet.
      */
     public void setOnWalletChanged(Runnable onWalletChanged) {
@@ -382,6 +416,15 @@ public class MyBookingsPanel extends StackPane {
 
         boolean isConfirmed = "CONFIRMED".equalsIgnoreCase(item.getStatus());
         boolean isCancelled = "CANCELLED".equalsIgnoreCase(item.getStatus());
+        boolean locked = !isCancelled && !item.isModifiable();
+
+        if (locked) {
+            Label lockPill = new Label(lockPillText(item.getModificationLockReason()));
+            lockPill.setStyle("-fx-background-color: #FEF3C7; -fx-text-fill: #92400E; "
+                    + "-fx-font-size: 10px; -fx-font-weight: bold; -fx-background-radius: 999; "
+                    + "-fx-padding: 3 9 3 9;");
+            topRow.getChildren().add(2, lockPill);
+        }
 
         Button ticketBtn = new Button("View Ticket");
         ticketBtn.setStyle(PRIMARY_BTN);
@@ -392,13 +435,19 @@ public class MyBookingsPanel extends StackPane {
         Button seatBtn = new Button("Change Seat");
         seatBtn.setStyle(SECONDARY_BTN);
         seatBtn.setCursor(Cursor.HAND);
-        seatBtn.setDisable(isCancelled);
+        seatBtn.setDisable(isCancelled || locked);
+        if (locked) {
+            seatBtn.setTooltip(new Tooltip(item.getModificationLockReason()));
+        }
         seatBtn.setOnAction(e -> openChangeSeatOverlay(item));
 
         Button cancelBtn = new Button("Cancel Booking");
         cancelBtn.setStyle(DANGER_BTN);
         cancelBtn.setCursor(Cursor.HAND);
-        cancelBtn.setDisable(isCancelled);
+        cancelBtn.setDisable(isCancelled || locked);
+        if (locked) {
+            cancelBtn.setTooltip(new Tooltip(item.getModificationLockReason()));
+        }
         cancelBtn.setOnAction(e -> openCancelBookingOverlay(item));
 
         HBox actions = new HBox(10.0, ticketBtn, seatBtn, cancelBtn);
@@ -414,10 +463,25 @@ public class MyBookingsPanel extends StackPane {
         actions.setAlignment(Pos.CENTER_LEFT);
         actions.setPadding(new Insets(4.0, 0.0, 0.0, 0.0));
 
-        VBox card = new VBox(7.0, topRow, routeLabel, metaLabel, actions);
+        VBox card = new VBox(7.0, topRow, routeLabel, metaLabel);
+        if (locked) {
+            Label lockNote = new Label("\uD83D\uDD12 " + item.getModificationLockReason());
+            lockNote.setWrapText(true);
+            lockNote.setStyle("-fx-font-size: 11px; -fx-text-fill: #92400E; -fx-font-weight: bold;");
+            card.getChildren().add(lockNote);
+        }
+        card.getChildren().add(actions);
         card.setStyle(CARD_STYLE);
         card.setEffect(new DropShadow(12.0, 0.0, 4.0, CARD_SHADOW));
         return card;
+    }
+
+    private static String lockPillText(String reason) {
+        if (reason == null) return "LOCKED";
+        String lower = reason.toLowerCase(Locale.ROOT);
+        if (lower.contains("arrived") || lower.contains("landed")) return "ARRIVED";
+        if (lower.contains("departed") || lower.contains("on board") || lower.contains("in air")) return "\u2708 IN AIR";
+        return "CHECK-IN CLOSED";
     }
 
     private void handleViewTicket(String bookingId) {
@@ -491,19 +555,27 @@ public class MyBookingsPanel extends StackPane {
         cancelBtn.setCursor(Cursor.HAND);
         cancelBtn.setOnAction(e -> closeModal());
 
-        Button depositBtn = new Button("Deposit Funds");
+        Button depositBtn = new Button(onRequestAddFunds != null ? "Proceed to Payment \u2192" : "Deposit Funds");
         depositBtn.setStyle(PRIMARY_BTN);
         depositBtn.setCursor(Cursor.HAND);
 
         Runnable submit = () -> {
             try {
                 double amount = Double.parseDouble(amountField.getText() == null ? "" : amountField.getText().trim());
-                currentPassenger.deposit(amount);
-                closeModal();
-                showSuccess(String.format(Locale.ROOT, "Deposited $%.2f into your wallet.", amount));
-                refresh();
-                if (onWalletChanged != null) {
-                    onWalletChanged.run();
+                if (!Double.isFinite(amount) || amount <= 0.0) {
+                    throw new InvalidInputException("Please enter a valid positive amount.");
+                }
+                if (onRequestAddFunds != null) {
+                    closeModal();
+                    onRequestAddFunds.accept(amount);
+                } else {
+                    currentPassenger.deposit(amount);
+                    closeModal();
+                    showSuccess(String.format(Locale.ROOT, "Deposited $%.2f into your wallet.", amount));
+                    refresh();
+                    if (onWalletChanged != null) {
+                        onWalletChanged.run();
+                    }
                 }
             } catch (RuntimeException ex) {
                 inlineErr.setText(ex instanceof NumberFormatException
@@ -539,6 +611,10 @@ public class MyBookingsPanel extends StackPane {
 
     private void openChangeSeatOverlay(BookingSummary item) {
         if (modalOpen || modalAnimating) {
+            return;
+        }
+        if (!item.isModifiable()) {
+            showError(item.getModificationLockReason());
             return;
         }
         hideBanner();
@@ -741,6 +817,10 @@ public class MyBookingsPanel extends StackPane {
 
     private void openCancelBookingOverlay(BookingSummary item) {
         if (modalOpen || modalAnimating) {
+            return;
+        }
+        if (!item.isModifiable()) {
+            showError(item.getModificationLockReason());
             return;
         }
         hideBanner();

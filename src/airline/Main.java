@@ -6,6 +6,7 @@ import airline.ui.MainFrame;
 import java.nio.file.Files;
 import javafx.application.Application;
 import javafx.scene.Scene;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
 // app entry point that loads saved csv files or seeds initial data and saves changes automatically
@@ -23,14 +24,18 @@ public class Main extends Application {
             if (hasData) {
                 storage.loadAll(rs);
             } else {
-                new DataSeeder().seed(rs);
+                DataSeeder seeder = new DataSeeder();
+                seeder.seed(rs);
+                seeder.seedDemoShowcase(rs);
                 // write initial seeded csv files right away so data/ is ready on first run
                 storage.saveAll(rs);
             }
         } catch (RuntimeException e) {
             System.err.println("Could not load saved data, starting from sample data: " + e.getMessage());
             rs = new ReservationSystem();
-            new DataSeeder().seed(rs);
+            DataSeeder seeder = new DataSeeder();
+            seeder.seed(rs);
+            seeder.seedDemoShowcase(rs);
             try {
                 storage.saveAll(rs);
             } catch (RuntimeException ignored) {
@@ -41,6 +46,10 @@ public class Main extends Application {
         Scene scene = new Scene(frame, 1280, 820);
         var css = Main.class.getResource("/airline/ui/resources/style.css");
         if (css != null) scene.getStylesheets().add(css.toExternalForm());
+        var iconStream = Main.class.getResourceAsStream("/airline/ui/resources/app-icon.png");
+        if (iconStream != null) {
+            stage.getIcons().add(new Image(iconStream));
+        }
         stage.setTitle("Airline Reservation System");
         stage.setScene(scene);
         stage.show();

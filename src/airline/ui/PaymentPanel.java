@@ -186,11 +186,14 @@ public class PaymentPanel extends StackPane {
 
     private final PaymentManager paymentManager;
     private Booking currentBooking;
+    private Passenger topUpPassenger;
+    private double topUpAmount;
     private Invoice lastInvoice;
     private String selectedMethod = METHOD_CARD;
     private CheckoutStage currentStage = CheckoutStage.BOARDING;
 
     private Consumer<Invoice> onPaymentSuccess;
+    private Runnable onTopUpSuccess;
     private Runnable onInvoiceClosed;
     private Runnable onBack;
     private Runnable onWalletChanged;
@@ -304,6 +307,11 @@ public class PaymentPanel extends StackPane {
 
     public PaymentPanel(PaymentManager paymentManager) {
         this(paymentManager, null);
+    }
+
+    public PaymentPanel(PaymentManager paymentManager, Passenger topUpPassenger, double topUpAmount) {
+        this(paymentManager, (Booking) null);
+        setWalletTopUp(topUpPassenger, topUpAmount);
     }
 
     public PaymentPanel(PaymentManager paymentManager, Booking booking) {
@@ -490,7 +498,36 @@ public class PaymentPanel extends StackPane {
         this.onWalletChanged = onWalletChanged;
     }
 
+    public void setOnTopUpSuccess(Runnable onTopUpSuccess) {
+        this.onTopUpSuccess = onTopUpSuccess;
+    }
+
+    private boolean isTopUpMode() {
+        return currentBooking == null && topUpPassenger != null && topUpAmount > 0.0;
+    }
+
+    public void setWalletTopUp(Passenger passenger, double amount) {
+        if (passenger == null) {
+            throw new InvalidInputException("Passenger cannot be null for wallet top-up.");
+        }
+        if (!Double.isFinite(amount) || amount <= 0.0) {
+            throw new InvalidInputException("Top-up amount must be greater than zero.");
+        }
+        this.currentBooking = null;
+        this.topUpPassenger = passenger;
+        this.topUpAmount = PricingService.round2(amount);
+        hideBanner();
+        walletTabBtn.setDisable(true);
+        selectMethod(METHOD_CARD);
+        refreshTopUpDetails();
+        playHeaderShimmer();
+        flyStagePlaneTo(CheckoutStage.METHOD, true);
+    }
+
     public void setBooking(Booking booking) {
+        this.topUpPassenger = null;
+        this.topUpAmount = 0.0;
+        walletTabBtn.setDisable(false);
         this.currentBooking = booking;
         hideBanner();
         refreshBookingDetails();
@@ -501,6 +538,9 @@ public class PaymentPanel extends StackPane {
     public void selectMethod(String methodType) {
         String normalized = methodType == null ? METHOD_CARD : methodType.trim().toUpperCase(Locale.ROOT);
         if (!METHOD_CARD.equals(normalized) && !METHOD_WALLET.equals(normalized) && !METHOD_CASH.equals(normalized)) {
+            normalized = METHOD_CARD;
+        }
+        if (isTopUpMode() && METHOD_WALLET.equals(normalized)) {
             normalized = METHOD_CARD;
         }
         boolean changed = !normalized.equals(this.selectedMethod);
@@ -1405,6 +1445,11 @@ public class PaymentPanel extends StackPane {
         }
         hideBanner();
 
+        if (isTopUpMode()) {
+            handleTopUpPayAction();
+            return;
+        }
+
         if (currentBooking == null) {
             showError("No booking is currently loaded for payment.");
             playShake(mainCard);
@@ -1447,6 +1492,69 @@ public class PaymentPanel extends StackPane {
         }
         refreshWalletView();
         playMethodCelebrationAndVictoryFlight(lastInvoice);
+    }
+
+    private void handleTopUpPayAction() {
+        flyStagePlaneTo(CheckoutStage.CLEARING, true);
+        boolean succeeded = UiErrors.run(() -> {
+            Payment payment = METHOD_CASH.equals(selectedMethod)
+                    ? new CashPayment(topUpPassenger)
+                    : new CreditCardPayment(topUpPassenger, cardNumberField.getText(), cardExpiryField.getText());
+            payment.processPayment(topUpAmount);
+        });
+
+        if (!succeeded) {
+            showError("Top-up payment was declined. Please check your payment details and try again.");
+            playStageTurbulenceAbort();
+            playShake(METHOD_CARD.equals(selectedMethod) ? creditCardVisual : formHost);
+            return;
+        }
+
+        topUpPassenger.deposit(topUpAmount);
+        payButton.setDisable(true);
+        backBtn.setText("\u2713 Done \u2014 Return");
+        flightMetaLabel.setText(String.format(
+                Locale.ROOT,
+                "%s  \u00B7  New Wallet Balance: %s",
+                topUpPassenger.getName(),
+                formatMoney(topUpPassenger.getWalletBalance())));
+        flyStagePlaneTo(CheckoutStage.CLEARED, true);
+        showSuccess(String.format(
+                Locale.ROOT,
+                "Payment approved! Added %s to your wallet (New balance: %s).",
+                formatMoney(topUpAmount),
+                formatMoney(topUpPassenger.getWalletBalance())));
+        if (onWalletChanged != null) {
+            onWalletChanged.run();
+        }
+        if (onTopUpSuccess != null) {
+            onTopUpSuccess.run();
+        }
+    }
+
+    private void refreshTopUpDetails() {
+        payButton.setDisable(false);
+        backBtn.setText("\u2190 Back");
+        headerBookingBadge.setText("WALLET TOP-UP");
+        routeLabel.setText("Add Funds to Wallet");
+        flightMetaLabel.setText(String.format(
+                Locale.ROOT,
+                "%s  \u00B7  Current Balance: %s",
+                topUpPassenger.getName(),
+                formatMoney(topUpPassenger.getWalletBalance())));
+        passengerTierBadge.setText(topUpPassenger.getRole());
+
+        baseFareValue.setText(formatMoney(topUpAmount));
+        seatMultiplierValue.setText("Wallet Credit");
+        discountRowLabel.setText("Processing Fee:");
+        discountValue.setText("$0.00");
+        feeValue.setText("$0.00");
+        animateTotalRoll(topUpAmount);
+
+        cardHolderPreview.setText(topUpPassenger.getName().toUpperCase(Locale.ROOT));
+        cashRefLabel.setText("Top-Up Reference: " + topUpPassenger.getId());
+        cashAmountLabel.setText(formatMoney(topUpAmount));
+        updatePayButtonText();
     }
 
     private void refreshBookingDetails() {
@@ -1794,6 +1902,11 @@ public class PaymentPanel extends StackPane {
     }
 
     private void updatePayButtonText() {
+        if (isTopUpMode()) {
+            String verb = METHOD_CASH.equals(selectedMethod) ? "Confirm Cash Top-Up" : "Pay with Card";
+            payButton.setText(verb + "  \u00B7  " + formatMoney(topUpAmount));
+            return;
+        }
         if (currentBooking == null) {
             payButton.setText("Complete Payment");
             return;

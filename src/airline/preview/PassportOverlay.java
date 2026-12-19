@@ -127,6 +127,7 @@ public class PassportOverlay extends StackPane {
     private Node coverNode;
     private Label walletValueLabel;
     private Runnable onWalletChanged;
+    private java.util.function.Consumer<Double> onRequestAddFunds;
     private PassportPage currentPage = PassportPage.DETAILS;
     private int currentStampSubPage = 0;
     private boolean open = false;
@@ -166,6 +167,14 @@ public class PassportOverlay extends StackPane {
                 event.consume();
             }
         };
+    }
+
+    /**
+     * Registers a callback invoked when the passenger requests a wallet top-up,
+     * redirecting them to the PaymentPanel instead of crediting directly.
+     */
+    public void setOnRequestAddFunds(java.util.function.Consumer<Double> onRequestAddFunds) {
+        this.onRequestAddFunds = onRequestAddFunds;
     }
 
     /**
@@ -623,6 +632,17 @@ public class PassportOverlay extends StackPane {
             String raw = amountField.getText();
             try {
                 double amount = Double.parseDouble(raw == null ? "" : raw.trim());
+                if (!Double.isFinite(amount) || amount <= 0.0) {
+                    throw new IllegalArgumentException("Enter a valid positive number.");
+                }
+                if (onRequestAddFunds != null) {
+                    amountField.clear();
+                    feedback.setVisible(false);
+                    feedback.setManaged(false);
+                    close();
+                    onRequestAddFunds.accept(amount);
+                    return;
+                }
                 passenger.deposit(amount);
                 refreshWalletBalance();
                 amountField.clear();

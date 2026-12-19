@@ -6,6 +6,7 @@ import airline.booking.BookingStatus;
 import airline.booking.Seat;
 import airline.exceptions.AirlineException;
 import airline.exceptions.BookingNotFoundException;
+import airline.exceptions.InvalidInputException;
 import airline.exceptions.PaymentFailedException;
 import airline.flights.Flight;
 import airline.flights.FlightManager;
@@ -80,13 +81,18 @@ public class ReservationSystem {
         }
     }
 
-    // Cancels a booking. A confirmed, paid booking is refunded first.
+    // Cancels a booking. A confirmed, paid booking is refunded only after verifying
+    // the flight has not departed and is outside the pre-departure modification cutoff.
     public void cancelBooking(String bookingId) throws AirlineException {
         Booking b = bookingManager.findBookingById(bookingId);
         if (b.getStatus() == BookingStatus.CANCELLED) {
             throw new BookingNotFoundException(bookingId, "Booking " + bookingId + " is already cancelled.");
         }
         if (b.getStatus() == BookingStatus.CONFIRMED) {
+            String restriction = bookingManager.getModificationRestriction(b, "cancel");
+            if (restriction != null) {
+                throw new InvalidInputException(restriction);
+            }
             try {
                 Payment p = paymentManager.findByBookingId(bookingId);
                 if (p.getStatus() == PaymentStatus.COMPLETED) {

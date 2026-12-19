@@ -1,6 +1,10 @@
 package airline.storage;
 
 import airline.ReservationSystem;
+import airline.booking.Booking;
+import airline.booking.BookingStatus;
+import airline.booking.Seat;
+import airline.exceptions.AirlineException;
 import airline.exceptions.InvalidInputException;
 import airline.flights.Aircraft;
 import airline.flights.Airline;
@@ -8,8 +12,12 @@ import airline.flights.CharterFlight;
 import airline.flights.DomesticFlight;
 import airline.flights.Flight;
 import airline.flights.InternationalFlight;
+import airline.payment.CashPayment;
+import airline.payment.Payment;
+import airline.payment.WalletPayment;
 import airline.users.Admin;
 import airline.users.FrequentFlyer;
+import airline.users.Passenger;
 import airline.users.Person;
 import airline.users.RegularPassenger;
 import airline.users.VIPPassenger;
@@ -26,6 +34,20 @@ public class DataSeeder {
         }
         seedFlights(rs);
         seedUsers(rs);
+    }
+
+    /**
+     * Adds extra live-status flights (IN AIR, LANDED), additional users across all tiers/roles,
+     * and sample bookings (CONFIRMED scheduled, CONFIRMED in-air, CONFIRMED landed, and CANCELLED)
+     * for interactive app exploration while keeping {@link #seed} minimal for contract tests.
+     */
+    public void seedDemoShowcase(ReservationSystem rs) {
+        if (rs == null) {
+            throw new InvalidInputException("ReservationSystem cannot be null.");
+        }
+        seedExtraFlights(rs);
+        seedExtraUsers(rs);
+        seedDemoBookings(rs);
     }
 
     private void seedFlights(ReservationSystem rs) {
@@ -74,6 +96,55 @@ public class DataSeeder {
         }
     }
 
+    private void seedExtraFlights(ReservationSystem rs) {
+        Airline egyptAir = new Airline("EgyptAir", "MS");
+        Airline emirates = new Airline("Emirates", "EK");
+        Airline britishAirways = new Airline("British Airways", "BA");
+        Airline ana = new Airline("All Nippon Airways", "NH");
+        Airline nileCharter = new Airline("Nile Executive Charter", "NX");
+
+        Aircraft a320 = new Aircraft("Airbus A320", 180, 6);
+        Aircraft b787 = new Aircraft("Boeing 787-9", 240, 9);
+        Aircraft b777 = new Aircraft("Boeing 777-300ER", 300, 10);
+        Aircraft g650 = new Aircraft("Gulfstream G650", 18, 2);
+
+        LocalDateTime now = LocalDateTime.now().withSecond(0).withNano(0);
+
+        List<Flight> extraFlights = List.of(
+                // --- IN AIR (live on Radar & locked against cancellation/seat changes) ---
+                new InternationalFlight(
+                        "FL-1007", "CAI", "DXB",
+                        now.minusHours(2), now.plusHours(2),
+                        410.0, b787, egyptAir, false, 70.0),
+                new InternationalFlight(
+                        "FL-1008", "LHR", "CDG",
+                        now.minusMinutes(45), now.plusMinutes(50),
+                        220.0, a320, britishAirways, false, 45.0),
+                new InternationalFlight(
+                        "FL-1009", "NRT", "LAX",
+                        now.minusHours(4), now.plusHours(6),
+                        920.0, b777, ana, true, 140.0),
+                new CharterFlight(
+                        "FL-1010", "CDG", "GRU",
+                        now.minusHours(3), now.plusHours(5),
+                        1200.0, g650, nileCharter, 3200.0, 6),
+
+                // --- LANDED ---
+                new DomesticFlight(
+                        "FL-1011", "RUH", "JED",
+                        now.minusHours(4), now.minusHours(2),
+                        145.0, a320, emirates),
+                new InternationalFlight(
+                        "FL-1012", "SIN", "SYD",
+                        now.minusHours(10), now.minusHours(2),
+                        640.0, b787, emirates, true, 88.0));
+
+        for (Flight flight : extraFlights) {
+            rs.getFlightManager().addFlight(flight);
+            IdGenerator.observe(flight.getFlightId());
+        }
+    }
+
     private void seedUsers(ReservationSystem rs) {
         // one passenger of each tier with hashed passwords plus one admin account
         List<Person> sampleUsers = List.of(
@@ -117,5 +188,98 @@ public class DataSeeder {
             rs.getUserManager().register(user);
             IdGenerator.observe(user.getId());
         }
+    }
+
+    private void seedExtraUsers(ReservationSystem rs) {
+        List<Person> extraUsers = List.of(
+                new RegularPassenger(
+                        "PS-2004",
+                        "Nadia Mansour",
+                        "nadia@airline.com",
+                        "+201044445555",
+                        Person.hashPassword("pass1234"),
+                        "EG409112",
+                        "Egyptian",
+                        420.0),
+                new FrequentFlyer(
+                        "PS-2005",
+                        "Karim Tarek",
+                        "karim@airline.com",
+                        "+971501234567",
+                        Person.hashPassword("pass1234"),
+                        "AE774210",
+                        "Emirati",
+                        1850.0,
+                        28500),
+                new VIPPassenger(
+                        "PS-2006",
+                        "Layla Nabil",
+                        "layla@airline.com",
+                        "+447700900123",
+                        Person.hashPassword("pass1234"),
+                        "UK552091",
+                        "British",
+                        4500.0,
+                        45),
+                new RegularPassenger(
+                        "PS-2007",
+                        "Youssef Adel",
+                        "youssef@airline.com",
+                        "+201066667777",
+                        Person.hashPassword("pass1234"),
+                        "EG612045",
+                        "Egyptian",
+                        120.0),
+                new Admin(
+                        "AD-3002",
+                        "Mona Farouk",
+                        "ops@airline.com",
+                        "+201000000002",
+                        Person.hashPassword("admin123")));
+
+        for (Person user : extraUsers) {
+            rs.getUserManager().register(user);
+            IdGenerator.observe(user.getId());
+        }
+    }
+
+    private void seedDemoBookings(ReservationSystem rs) {
+        try {
+            Passenger sara = rs.getUserManager().findById("PS-2001");
+            Passenger omar = rs.getUserManager().findById("PS-2002");
+            Passenger ziad = rs.getUserManager().findById("PS-2003");
+            Passenger layla = rs.getUserManager().findById("PS-2006");
+
+            // 1. Confirmed scheduled bookings (modifiable: change seat & cancel allowed)
+            rs.bookAndPay(ziad, "FL-1001", "2A", new CashPayment(ziad));
+            rs.bookAndPay(omar, "FL-1002", "8A", new WalletPayment(omar));
+            rs.bookAndPay(layla, "FL-1006", "1A", new CashPayment(layla));
+
+            // 2. Cancelled booking (shows CANCELLED badge)
+            Booking cancelled = rs.holdSeat(sara, "FL-1003", "12A");
+            rs.cancelBooking(cancelled.getBookingId());
+
+            // 3. Confirmed IN AIR booking (shows IN AIR badge & locked cancel/change seat)
+            restoreDemoConfirmedBooking(rs, ziad, "FL-1007", "4A");
+
+            // 4. Confirmed LANDED booking (shows LANDED / ARRIVED lock)
+            restoreDemoConfirmedBooking(rs, ziad, "FL-1012", "6C");
+        } catch (AirlineException | RuntimeException ignored) {
+            // keep startup resilient if any demo booking cannot be created
+        }
+    }
+
+    private void restoreDemoConfirmedBooking(
+            ReservationSystem rs, Passenger passenger, String flightId, String seatNumber) throws AirlineException {
+        Flight flight = rs.getFlightManager().findById(flightId);
+        Seat seat = rs.getBookingManager().getSeatMap(flightId).getSeat(seatNumber);
+        String bookingId = IdGenerator.next("BK", 4001);
+        LocalDateTime createdAt = flight.getDepartureTime().minusDays(1);
+        Booking draft = new Booking(bookingId, passenger, flight, seat, BookingStatus.PENDING, createdAt);
+        Payment completed = rs.getPaymentManager().pay(draft, new CashPayment(passenger));
+        Booking confirmed = new Booking(
+                bookingId, passenger, flight, seat, BookingStatus.CONFIRMED, createdAt, completed.getPaymentId());
+        rs.getBookingManager().restoreBooking(confirmed);
+        passenger.addBookingId(bookingId);
     }
 }

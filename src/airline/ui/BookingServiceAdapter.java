@@ -65,10 +65,13 @@ public class BookingServiceAdapter implements MyBookingsPanel.BookingService {
 
     private MyBookingsPanel.BookingSummary summary(Booking b) {
         Flight f = b.getFlight();
+        String lockReason = b.getStatus() == airline.booking.BookingStatus.CANCELLED
+                ? null
+                : rs.getBookingManager().getModificationRestriction(b, "modify");
         return new MyBookingsPanel.BookingSummary(
                 b.getBookingId(), f.getFlightId(), route(f), f.getDepartureTime().format(WHEN),
                 b.getSeat().getSeatNumber(), b.getSeat().getSeatClass(),
-                b.getStatus().name(), price(b), alternativeSeats(b));
+                b.getStatus().name(), price(b), alternativeSeats(b), lockReason);
     }
 
     // Free seats in the same cabin, used by the change seat picker.

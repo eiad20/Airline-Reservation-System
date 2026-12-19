@@ -77,7 +77,7 @@ public class PreviewApp extends Application {
                 Person.hashPassword("admin123")));
 
         radarView = new RadarView(flightManager);
-        bookingsPanel = new MyBookingsPanel(new PreviewBookingService());
+        bookingsPanel = new MyBookingsPanel(new PreviewBookingService(flightManager));
         bookingsPanel.setOnViewTicket(ticket -> ticketView.show(
                 ticket.getTicketId(),
                 ticket.getBookingId(),
@@ -358,9 +358,11 @@ public class PreviewApp extends Application {
             }
         }
 
+        private final FlightManager flightManager;
         private final Map<String, Entry> entries = new LinkedHashMap<>();
 
-        PreviewBookingService() {
+        PreviewBookingService(FlightManager flightManager) {
+            this.flightManager = flightManager;
             add(new Entry("BK-4001", "PS-2001", "Eiad Salama", "FL-1001",
                     "CAI → LHR", "Today, 14:30", "2A", "First", "CONFIRMED", 1635.0,
                     List.of("1A", "1D", "2C", "3A", "3D", "4B")));
@@ -376,6 +378,26 @@ public class PreviewApp extends Application {
             entries.put(e.bookingId, e);
         }
 
+        private String lockReasonFor(Entry e, String action) {
+            if (e == null || "CANCELLED".equalsIgnoreCase(e.status) || flightManager == null) {
+                return null;
+            }
+            try {
+                airline.flights.Flight f = flightManager.findById(e.flightId);
+                LocalDateTime now = LocalDateTime.now();
+                if (!now.isBefore(f.getArrivalTime())) {
+                    return "Cannot " + action + " booking " + e.bookingId + ": the flight has already arrived.";
+                }
+                if (!now.isBefore(f.getDepartureTime())) {
+                    return "Cannot " + action + " booking " + e.bookingId
+                            + ": the flight has already departed (you cannot change seats or cancel once on board).";
+                }
+            } catch (AirlineException ignored) {
+                // ignore unknown preview flight
+            }
+            return null;
+        }
+
         @Override
         public List<MyBookingsPanel.BookingSummary> getBookingsFor(Passenger passenger) {
             List<MyBookingsPanel.BookingSummary> list = new ArrayList<>();
@@ -386,7 +408,8 @@ public class PreviewApp extends Application {
                 if (e.passengerId.equalsIgnoreCase(passenger.getId())) {
                     list.add(new MyBookingsPanel.BookingSummary(
                             e.bookingId, e.flightId, e.route, e.departure,
-                            e.seatNumber, e.seatClass, e.status, e.price, e.availableSeats));
+                            e.seatNumber, e.seatClass, e.status, e.price, e.availableSeats,
+                            lockReasonFor(e, "modify")));
                 }
             }
             return list;
@@ -398,6 +421,10 @@ public class PreviewApp extends Application {
             if (e == null) {
                 throw new BookingNotFoundException(bookingId);
             }
+            String lock = lockReasonFor(e, "cancel");
+            if (lock != null) {
+                throw new airline.exceptions.InvalidInputException(lock);
+            }
             e.status = "CANCELLED";
         }
 
@@ -406,6 +433,10 @@ public class PreviewApp extends Application {
             Entry e = entries.get(bookingId);
             if (e == null) {
                 throw new BookingNotFoundException(bookingId);
+            }
+            String lock = lockReasonFor(e, "change seat for");
+            if (lock != null) {
+                throw new airline.exceptions.InvalidInputException(lock);
             }
             if (e.seatNumber != null && !e.availableSeats.contains(e.seatNumber)) {
                 e.availableSeats.add(e.seatNumber);
