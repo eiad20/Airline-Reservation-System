@@ -1,5 +1,19 @@
 # Airline Reservation System
 
+## Run
+
+Needs Java 17+ and the JavaFX SDK.
+
+```
+PATH_TO_FX=/path/to/javafx-sdk/lib ./run.sh        # build and start the app
+PATH_TO_FX=/path/to/javafx-sdk/lib ./run.sh test   # build and run the tests
+```
+
+Or with Maven: `mvn javafx:run` and `mvn test`.
+
+Sample logins (from the seeder): `admin@airline.com` / `admin123`, `ziad@airline.com` / `pass1234`.
+Data is saved to `data/` when the window closes and loaded on the next start.
+
 ## UML Class Diagram
 
 
