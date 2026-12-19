@@ -13,15 +13,21 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-// Lets MyBookingsPanel work with the booking manager.
+// lets MyBookingsPanel talk to the real booking manager and notify MainFrame to save csv on changes
 public class BookingServiceAdapter implements MyBookingsPanel.BookingService {
 
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", Locale.ENGLISH);
     private static final int MAX_SEAT_CHOICES = 60;
 
     private final ReservationSystem rs;
+    private final Runnable onDataChanged;
 
-    public BookingServiceAdapter(ReservationSystem rs) { this.rs = rs; }
+    public BookingServiceAdapter(ReservationSystem rs) { this(rs, null); }
+
+    public BookingServiceAdapter(ReservationSystem rs, Runnable onDataChanged) {
+        this.rs = rs;
+        this.onDataChanged = onDataChanged;
+    }
 
     @Override
     public List<MyBookingsPanel.BookingSummary> getBookingsFor(Passenger passenger) {
@@ -37,11 +43,13 @@ public class BookingServiceAdapter implements MyBookingsPanel.BookingService {
     @Override
     public void cancelBooking(String bookingId) throws AirlineException {
         rs.cancelBooking(bookingId);
+        if (onDataChanged != null) onDataChanged.run();
     }
 
     @Override
     public void changeSeat(String bookingId, String newSeatNumber) throws AirlineException {
         rs.getBookingManager().changeSeat(bookingId, newSeatNumber);
+        if (onDataChanged != null) onDataChanged.run();
     }
 
     @Override

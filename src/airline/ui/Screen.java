@@ -1,6 +1,6 @@
 package airline.ui;
 
-// All screens of the app.
+// all screens in the app
 public enum Screen {
-    LOGIN, RADAR, FLIGHTS, BOOKINGS, PAYMENT, ADMIN
+    LOGIN, RADAR, FLIGHTS, BOOKING, BOOKINGS, PAYMENT, ADMIN
 }

@@ -2,7 +2,8 @@
    Matches the navy (#0B1626 / #0F2347), ivory (#FDFBF7), and gold (#D4AF37) palette. */
 
 .table-view { -fx-background-color: #13233A; -fx-control-inner-background: #13233A; -fx-control-inner-background-alt: #172A44; -fx-table-cell-border-color: #1E324B; }
-.table-view .column-header-background { -fx-background-color: #091526; }
+.table-view .column-header-background, .table-view .column-header, .table-view .filler { -fx-background-color: #091526; }
+.table-view .column-header { -fx-border-color: #1E324B; -fx-border-width: 0 1 1 0; }
 .table-view .column-header .label { -fx-text-fill: #D4AF37; -fx-font-weight: bold; }
 .table-row-cell .text, .table-cell { -fx-text-fill: #F8FAFC; }
 .table-row-cell:selected { -fx-background-color: #D4AF37; }

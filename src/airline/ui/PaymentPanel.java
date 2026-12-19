@@ -191,6 +191,7 @@ public class PaymentPanel extends StackPane {
     private CheckoutStage currentStage = CheckoutStage.BOARDING;
 
     private Consumer<Invoice> onPaymentSuccess;
+    private Runnable onInvoiceClosed;
     private Runnable onBack;
     private Runnable onWalletChanged;
 
@@ -471,6 +472,11 @@ public class PaymentPanel extends StackPane {
 
     public void setOnPaymentSuccess(Consumer<Invoice> onPaymentSuccess) {
         this.onPaymentSuccess = onPaymentSuccess;
+    }
+
+    // lets MainFrame open the boarding pass after the user closes the invoice modal instead of overlapping both
+    public void setOnInvoiceClosed(Runnable onInvoiceClosed) {
+        this.onInvoiceClosed = onInvoiceClosed;
     }
 
     public void setOnBack(Runnable onBack) {
@@ -2300,6 +2306,9 @@ public class PaymentPanel extends StackPane {
         close.setOnFinished(e -> {
             invoiceModalHost.setVisible(false);
             invoiceModalOpen = false;
+            if (onInvoiceClosed != null) {
+                onInvoiceClosed.run();
+            }
         });
         close.play();
     }

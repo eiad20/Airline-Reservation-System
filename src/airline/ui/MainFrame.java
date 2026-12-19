@@ -2,15 +2,16 @@ package airline.ui;
 
 import airline.ReservationSystem;
 import airline.booking.Booking;
-import airline.exceptions.AirlineException;
+import airline.flights.Flight;
 import airline.payment.Invoice;
 import airline.preview.PassportCover;
 import airline.preview.PassportOverlay;
 import airline.preview.RadarView;
-import airline.preview.TicketView;
+import airline.storage.FileStorage;
 import airline.users.Admin;
 import airline.users.Passenger;
 import airline.users.Person;
+import airline.util.IdGenerator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import javafx.geometry.Insets;
@@ -24,7 +25,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
-// Main window: top bar, one visible screen at a time, plus the passport and ticket overlays.
+// main window shell wiring all 5 modules together plus csv auto save on every change
 public class MainFrame extends StackPane {
 
     private static final String NAV_IDLE = "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #CBD5E1; "
@@ -33,6 +34,7 @@ public class MainFrame extends StackPane {
             + "-fx-background-color: #D4AF37; -fx-background-radius: 7; -fx-padding: 6 12 6 12;";
 
     private final ReservationSystem rs;
+    private final FileStorage storage;
     private final StackPane content = new StackPane();
     private final HBox navBar = new HBox(10);
     private final Label userStatus = new Label("Guest");
@@ -42,6 +44,7 @@ public class MainFrame extends StackPane {
     private final RadarView radar;
     private final LoginPanel login;
     private final FlightsPanel flights;
+    private final BookingPanel bookingPanel;
     private final MyBookingsPanel bookings;
     private final AdminPanel admin;
     private final StackPane paymentHost = new StackPane();
@@ -51,27 +54,40 @@ public class MainFrame extends StackPane {
     private PassportCover cover;
     private PassportOverlay overlay;
     private Person user;
-    private Booking checkout;          // booking currently in the payment screen
+    private Booking checkout;
     private boolean checkoutPaid;
+    private String pendingTicketBookingId;
 
     public MainFrame(ReservationSystem rs) {
+        this(rs, new FileStorage());
+    }
+
+    public MainFrame(ReservationSystem rs, FileStorage storage) {
         this.rs = rs;
-        this.bookingService = new BookingServiceAdapter(rs);
+        this.storage = storage == null ? new FileStorage() : storage;
+        this.bookingService = new BookingServiceAdapter(rs, this::onBookingMutated);
 
         radar = new RadarView(rs.getFlightManager());
-        login = new LoginPanel(rs.getUserManager(), this::onLogin);
-        flights = new FlightsPanel(rs, this::startCheckout);
+        // passes IdGenerator supplier so newly registered passengers get real non colliding PS ids
+        login = new LoginPanel(rs.getUserManager(), this::onLogin, () -> IdGenerator.next("PS", 2001));
+        flights = new FlightsPanel(rs, this::openSeatSelection);
+        bookingPanel = new BookingPanel(rs.getBookingManager(), rs.getPaymentManager().getPricingService());
         bookings = new MyBookingsPanel(bookingService);
         admin = new AdminPanel(rs);
+
+        bookingPanel.setOnBack(() -> Navigator.goTo(Screen.FLIGHTS));
+        bookingPanel.setOnProceedToPayment(this::openPaymentForBooking);
 
         bookings.setOnViewTicket(t -> ticketView.show(t.getTicketId(), t.getBookingId(), t.getPassengerName(),
                 t.getFlightId(), t.getRoute(), t.getDepartureText(), t.getSeatNumber(), t.getSeatClass(), t.getPrice()));
         bookings.setOnTrackFlight(id -> { Navigator.goTo(Screen.RADAR); radar.focusFlight(id); });
         bookings.setOnWalletChanged(this::refreshWallet);
+        admin.setOnDataChanged(this::saveQuietly);
 
         screens.put(Screen.LOGIN, login);
         screens.put(Screen.RADAR, radar);
         screens.put(Screen.FLIGHTS, flights);
+        screens.put(Screen.BOOKING, bookingPanel);
         screens.put(Screen.BOOKINGS, bookings);
         screens.put(Screen.PAYMENT, paymentHost);
         screens.put(Screen.ADMIN, admin);
@@ -88,20 +104,33 @@ public class MainFrame extends StackPane {
         Navigator.goTo(Screen.LOGIN);
     }
 
-    // Call when the window closes.
+    // stops background animations when the window closes
     public void shutdown() {
+        abandonCheckout();
         radar.stopAnimation();
         admin.stopAnimation();
+    }
+
+    // flushes current state to data/*.csv after mutations so changes survive even a sudden exit
+    private void saveQuietly() {
+        try {
+            storage.saveAll(rs);
+        } catch (RuntimeException e) {
+            System.err.println("Could not auto-save data: " + e.getMessage());
+        }
     }
 
     // login and session
 
     private void onLogin(Person p) {
+        // saves right away so a newly registered passenger is persisted to users.csv
+        saveQuietly();
         setUser(p);
         Navigator.goTo(p instanceof Admin ? Screen.ADMIN : Screen.RADAR);
     }
 
     private void signOut() {
+        if (ticketView.isOpen()) ticketView.close();
         abandonCheckout();
         setUser(null);
         Navigator.goTo(Screen.LOGIN);
@@ -117,25 +146,41 @@ public class MainFrame extends StackPane {
         rebuildNav();
     }
 
-    // checkout
+    // full pipeline: flights -> cinema seat map -> payment -> invoice -> boarding pass
 
-    private void startCheckout(airline.flights.Flight flight, airline.booking.Seat seat) {
-        if (!(user instanceof Passenger passenger)) return;
+    private void openSeatSelection(Flight flight) {
+        if (!(user instanceof Passenger passenger) || flight == null) return;
         abandonCheckout();
-        Booking[] held = new Booking[1];
-        boolean ok = UiErrors.run(() ->
-                held[0] = rs.holdSeat(passenger, flight.getFlightId(), seat.getSeatNumber()));
-        if (!ok) { flights.refresh(); return; }
-        checkout = held[0];
+        bookingPanel.setBookingContext(flight, passenger);
+        Navigator.goTo(Screen.BOOKING);
+    }
+
+    // BookingPanel already held the seat and created the PENDING booking, so we hand it straight to PaymentPanel
+    private void openPaymentForBooking(Booking pending) {
+        if (pending == null) return;
+        abandonCheckout();
+        checkout = pending;
         checkoutPaid = false;
+        pendingTicketBookingId = null;
 
         bookings.refresh();
         var panel = new PaymentPanel(rs.getPaymentManager(), checkout);
         panel.setOnWalletChanged(this::refreshWallet);
         panel.setOnPaymentSuccess(this::onPaid);
+        panel.setOnInvoiceClosed(this::onInvoiceClosed);
         panel.setOnBack(() -> {
-            if (checkoutPaid) { Navigator.goTo(Screen.BOOKINGS); }
-            else { abandonCheckout(); Navigator.goTo(Screen.FLIGHTS); }
+            if (checkoutPaid) {
+                Navigator.goTo(Screen.BOOKINGS);
+            } else {
+                Flight backFlight = checkout != null ? checkout.getFlight() : null;
+                abandonCheckout();
+                if (backFlight != null && user instanceof Passenger ps) {
+                    bookingPanel.setBookingContext(backFlight, ps);
+                    Navigator.goTo(Screen.BOOKING);
+                } else {
+                    Navigator.goTo(Screen.FLIGHTS);
+                }
+            }
         });
         paymentHost.getChildren().setAll(panel);
         Navigator.goTo(Screen.PAYMENT);
@@ -146,34 +191,61 @@ public class MainFrame extends StackPane {
         if (b == null) return;
         if (!UiErrors.run(() -> rs.confirmPaid(b, invoice.getPayment()))) {
             checkout = null;
+            pendingTicketBookingId = null;
             Navigator.goTo(Screen.FLIGHTS);
             return;
         }
         checkoutPaid = true;
-        UiErrors.run(() -> {
-            var t = bookingService.getTicket(b.getBookingId());
-            ticketView.show(t.getTicketId(), t.getBookingId(), t.getPassengerName(), t.getFlightId(),
-                    t.getRoute(), t.getDepartureText(), t.getSeatNumber(), t.getSeatClass(), t.getPrice());
-        });
-        rebuildPassport(user instanceof Passenger ps ? ps : null);   // adds the new stamp
+        pendingTicketBookingId = b.getBookingId();
+        rebuildPassport(user instanceof Passenger ps ? ps : null);
         refreshWallet();
     }
 
+    // opens module 3 animated boarding pass after the user closes PaymentPanel's invoice modal
+    private void onInvoiceClosed() {
+        String bookingId = pendingTicketBookingId;
+        pendingTicketBookingId = null;
+        Navigator.goTo(Screen.BOOKINGS);
+        if (bookingId != null) {
+            UiErrors.run(() -> ticketView.show(
+                    rs.getBookingManager().getTicket(bookingId),
+                    rs.getPaymentManager().getPricingService()));
+        }
+    }
+
     private void abandonCheckout() {
-        if (checkout != null && !checkoutPaid) rs.abandonCheckout(checkout);
+        boolean hadPending = checkout != null && !checkoutPaid;
+        if (hadPending) {
+            rs.abandonCheckout(checkout);
+        }
         checkout = null;
         checkoutPaid = false;
+        pendingTicketBookingId = null;
+        if (hadPending) {
+            saveQuietly();
+        }
     }
 
     private void refreshWallet() {
         if (overlay != null) overlay.refreshWalletBalance();
         bookings.refresh();
+        saveQuietly();
+    }
+
+    // called when a passenger changes a seat or cancels a booking from MyBookingsPanel
+    private void onBookingMutated() {
+        rebuildPassport(user instanceof Passenger ps ? ps : null);
+        if (overlay != null) overlay.refreshWalletBalance();
+        saveQuietly();
     }
 
     // screens
 
     private void show(Screen target) {
-        if (target != Screen.PAYMENT && checkout != null && !checkoutPaid) abandonCheckout();
+        if (target != Screen.PAYMENT) {
+            pendingTicketBookingId = null;
+            if (checkout != null && !checkoutPaid) abandonCheckout();
+        }
         boolean allowed = switch (target) {
             case LOGIN -> true;
             case ADMIN -> user instanceof Admin;
@@ -184,6 +256,7 @@ public class MainFrame extends StackPane {
 
         switch (shown) {
             case BOOKINGS -> bookings.refresh();
+            case BOOKING -> bookingPanel.refreshSeatMap();
             case FLIGHTS -> flights.refresh();
             case RADAR -> radar.refreshFlights();
             case ADMIN -> admin.refresh();
@@ -196,7 +269,8 @@ public class MainFrame extends StackPane {
             cover.setVisible(v);
             cover.setManaged(v);
         }
-        navButtons.forEach((s, b) -> b.setStyle(s == shown ? NAV_ACTIVE : NAV_IDLE));
+        Screen navHighlight = (shown == Screen.BOOKING || shown == Screen.PAYMENT) ? Screen.FLIGHTS : shown;
+        navButtons.forEach((s, b) -> b.setStyle(s == navHighlight ? NAV_ACTIVE : NAV_IDLE));
     }
 
     private HBox buildTopBar() {
@@ -212,7 +286,6 @@ public class MainFrame extends StackPane {
         return bar;
     }
 
-    // Nav buttons depend on who is signed in.
     private void rebuildNav() {
         navBar.getChildren().clear();
         navButtons.clear();
@@ -259,7 +332,7 @@ public class MainFrame extends StackPane {
             cover = new PassportCover(passenger);
             overlay = new PassportOverlay(passenger, new BookingStampSource(rs));
             overlay.setCoverNode(cover);
-            overlay.setOnWalletChanged(bookings::refresh);
+            overlay.setOnWalletChanged(this::refreshWallet);
             cover.setOnCoverClick(overlay::open);
             StackPane.setAlignment(cover, Pos.TOP_RIGHT);
             StackPane.setMargin(cover, new Insets(56, 18, 0, 0));

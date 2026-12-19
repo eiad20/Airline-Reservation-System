@@ -3,12 +3,12 @@ package airline;
 import airline.storage.DataSeeder;
 import airline.storage.FileStorage;
 import airline.ui.MainFrame;
-import java.io.File;
+import java.nio.file.Files;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
-// Starts the app: loads data/ if it exists, otherwise seeds sample data. Saves on exit.
+// app entry point that loads saved csv files or seeds initial data and saves changes automatically
 public class Main extends Application {
 
     private ReservationSystem rs;
@@ -18,15 +18,26 @@ public class Main extends Application {
     @Override
     public void start(Stage stage) {
         rs = new ReservationSystem();
-        boolean hasData = new File("data/flights.csv").isFile();
+        boolean hasData = Files.isRegularFile(storage.getDataDir().resolve("flights.csv"));
         try {
-            if (hasData) storage.loadAll(rs); else new DataSeeder().seed(rs);
+            if (hasData) {
+                storage.loadAll(rs);
+            } else {
+                new DataSeeder().seed(rs);
+                // write initial seeded csv files right away so data/ is ready on first run
+                storage.saveAll(rs);
+            }
         } catch (RuntimeException e) {
             System.err.println("Could not load saved data, starting from sample data: " + e.getMessage());
             rs = new ReservationSystem();
             new DataSeeder().seed(rs);
+            try {
+                storage.saveAll(rs);
+            } catch (RuntimeException ignored) {
+                // keep launching even if data dir is read-only
+            }
         }
-        frame = new MainFrame(rs);
+        frame = new MainFrame(rs, storage);
         Scene scene = new Scene(frame, 1280, 820);
         var css = Main.class.getResource("/airline/ui/resources/style.css");
         if (css != null) scene.getStylesheets().add(css.toExternalForm());

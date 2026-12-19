@@ -8,6 +8,9 @@ build/
 # Local contract stubs (excluded so only Module 4 code is pushed)
 stubs/
 
+# Runtime csv persistence files created when running the app
+data/*.csv
+
 # IDE files
 .idea/
 *.iml

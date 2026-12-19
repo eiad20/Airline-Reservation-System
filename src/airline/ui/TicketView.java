@@ -106,10 +106,12 @@ public class TicketView extends StackPane {
      * Creates a hidden animated boarding-pass overlay ready to be mounted on a root {@link StackPane}.
      */
     public TicketView() {
+        setMinSize(0.0, 0.0);
         setVisible(false);
         setOpacity(0.0);
         setPickOnBounds(true);
 
+        backdrop.setManaged(false);
         backdrop.widthProperty().bind(widthProperty());
         backdrop.heightProperty().bind(heightProperty());
         backdrop.setFill(Color.BLACK);

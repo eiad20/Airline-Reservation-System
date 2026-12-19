@@ -9,6 +9,7 @@ public final class AirportTable {
 
     private static final List<Airport> AIRPORTS = List.of(
             new Airport("CAI", "Cairo", "Egypt", "EG", 30.1219, 31.4056),
+            new Airport("SSH", "Sharm El Sheikh", "Egypt", "EG", 27.9773, 34.3950),
             new Airport("DXB", "Dubai", "UAE", "AE", 25.2532, 55.3657),
             new Airport("DOH", "Doha", "Qatar", "QA", 25.2731, 51.6081),
             new Airport("RUH", "Riyadh", "Saudi Arabia", "SA", 24.9576, 46.6988),

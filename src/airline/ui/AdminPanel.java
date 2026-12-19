@@ -29,6 +29,7 @@ public class AdminPanel extends VBox {
     private final TableView<Flight> flightTable = new TableView<>();
     private final TableView<Person> userTable = new TableView<>();
     private final TableView<Booking> bookingTable = new TableView<>();
+    private Runnable onDataChanged;
 
     public AdminPanel(ReservationSystem rs) {
         this.rs = rs;
@@ -114,10 +115,24 @@ public class AdminPanel extends VBox {
 
     public void stopAnimation() { radar.stop(); }
 
+    // notifies MainFrame when admin removes a flight or user or cancels a booking so csv stays in sync
+    public void setOnDataChanged(Runnable onDataChanged) {
+        this.onDataChanged = onDataChanged;
+    }
+
+    private void notifyDataChanged() {
+        if (onDataChanged != null) {
+            onDataChanged.run();
+        }
+    }
+
     private void removeFlight() {
         Flight f = flightTable.getSelectionModel().getSelectedItem();
         if (f != null && confirm("Remove flight " + f.getFlightId() + "?")
-                && UiErrors.run(() -> rs.getFlightManager().removeFlight(f.getFlightId()))) refresh();
+                && UiErrors.run(() -> rs.getFlightManager().removeFlight(f.getFlightId()))) {
+            refresh();
+            notifyDataChanged();
+        }
     }
 
     private void removeUser() {
@@ -128,13 +143,19 @@ public class AdminPanel extends VBox {
             return;
         }
         if (confirm("Remove passenger " + p.getName() + "?")
-                && UiErrors.run(() -> rs.getUserManager().removeUser(p.getId()))) refresh();
+                && UiErrors.run(() -> rs.getUserManager().removeUser(p.getId()))) {
+            refresh();
+            notifyDataChanged();
+        }
     }
 
     private void cancelBooking() {
         Booking b = bookingTable.getSelectionModel().getSelectedItem();
         if (b != null && confirm("Cancel booking " + b.getBookingId() + " (refunds if paid)?")
-                && UiErrors.run(() -> rs.cancelBooking(b.getBookingId()))) refresh();
+                && UiErrors.run(() -> rs.cancelBooking(b.getBookingId()))) {
+            refresh();
+            notifyDataChanged();
+        }
     }
 
     private static boolean confirm(String msg) {
