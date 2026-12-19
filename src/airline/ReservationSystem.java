@@ -1,0 +1,116 @@
+package airline;
+
+import airline.booking.Booking;
+import airline.booking.BookingManager;
+import airline.booking.BookingStatus;
+import airline.booking.Seat;
+import airline.exceptions.AirlineException;
+import airline.exceptions.BookingNotFoundException;
+import airline.exceptions.PaymentFailedException;
+import airline.flights.Flight;
+import airline.flights.FlightManager;
+import airline.payment.Payment;
+import airline.payment.PaymentManager;
+import airline.payment.PaymentStatus;
+import airline.users.Passenger;
+import airline.users.UserManager;
+
+// The UI talks to this class only. The four managers are created here once.
+public class ReservationSystem {
+
+    private final FlightManager flightManager;
+    private final UserManager userManager;
+    private final BookingManager bookingManager;
+    private final PaymentManager paymentManager;
+
+    public ReservationSystem() {
+        this.flightManager = new FlightManager();
+        this.userManager = new UserManager();
+        this.bookingManager = new BookingManager(flightManager);
+        this.paymentManager = new PaymentManager();
+    }
+
+    public FlightManager getFlightManager() { return flightManager; }
+    public UserManager getUserManager() { return userManager; }
+    public BookingManager getBookingManager() { return bookingManager; }
+    public PaymentManager getPaymentManager() { return paymentManager; }
+
+    // Book, pay, confirm. If payment or confirmation fails the booking is cancelled
+    // (and refunded if it was already paid) and the exception is rethrown.
+    public Booking bookAndPay(Passenger p, String flightId, String seatNumber, Payment method)
+            throws AirlineException {
+        Booking booking = holdSeat(p, flightId, seatNumber);
+        Payment paid = null;
+        try {
+            paid = paymentManager.pay(booking, method);
+            bookingManager.confirmBooking(booking.getBookingId(), paid.getPaymentId());
+            return booking;
+        } catch (AirlineException | RuntimeException e) {
+            rollback(booking, paid, e);
+            throw e;
+        }
+    }
+
+    // First half of checkout: creates a PENDING booking and holds the seat.
+    public Booking holdSeat(Passenger p, String flightId, String seatNumber) throws AirlineException {
+        Flight flight = flightManager.findById(flightId);
+        Seat seat = bookingManager.getSeatMap(flightId).getSeat(seatNumber);
+        return bookingManager.createBooking(p, flight, seat);
+    }
+
+    // Second half: PaymentPanel already paid, so just confirm the booking.
+    public void confirmPaid(Booking booking, Payment payment) throws AirlineException {
+        try {
+            bookingManager.confirmBooking(booking.getBookingId(), payment.getPaymentId());
+        } catch (AirlineException | RuntimeException e) {
+            rollback(booking, payment, e);
+            throw e;
+        }
+    }
+
+    // The user left the payment screen without paying, so free the seat.
+    public void abandonCheckout(Booking booking) {
+        if (booking == null) return;
+        try {
+            if (booking.getStatus() == BookingStatus.PENDING) {
+                bookingManager.cancelBooking(booking.getBookingId());
+            }
+        } catch (BookingNotFoundException ignored) {
+            // already gone, nothing to free
+        }
+    }
+
+    // Cancels a booking. A confirmed, paid booking is refunded first.
+    public void cancelBooking(String bookingId) throws AirlineException {
+        Booking b = bookingManager.findBookingById(bookingId);
+        if (b.getStatus() == BookingStatus.CANCELLED) {
+            throw new BookingNotFoundException(bookingId, "Booking " + bookingId + " is already cancelled.");
+        }
+        if (b.getStatus() == BookingStatus.CONFIRMED) {
+            try {
+                Payment p = paymentManager.findByBookingId(bookingId);
+                if (p.getStatus() == PaymentStatus.COMPLETED) {
+                    paymentManager.refund(bookingId);
+                }
+            } catch (PaymentFailedException noPayment) {
+                // no payment found, nothing to refund
+            }
+        }
+        bookingManager.cancelBooking(bookingId);
+    }
+
+    private void rollback(Booking booking, Payment paid, Exception cause) {
+        if (paid != null && paid.getStatus() == PaymentStatus.COMPLETED) {
+            try {
+                paymentManager.refund(booking.getBookingId());
+            } catch (PaymentFailedException | RuntimeException refundFailure) {
+                cause.addSuppressed(refundFailure);
+            }
+        }
+        try {
+            bookingManager.cancelBooking(booking.getBookingId());
+        } catch (AirlineException | RuntimeException cancelFailure) {
+            cause.addSuppressed(cancelFailure);
+        }
+    }
+}
