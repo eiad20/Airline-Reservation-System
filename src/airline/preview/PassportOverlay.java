@@ -28,9 +28,11 @@ import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
+import javafx.scene.control.TextField;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -123,6 +125,8 @@ public class PassportOverlay extends StackPane {
     private final Label stampNextLabel = new Label("Next ›");
 
     private Node coverNode;
+    private Label walletValueLabel;
+    private Runnable onWalletChanged;
     private PassportPage currentPage = PassportPage.DETAILS;
     private int currentStampSubPage = 0;
     private boolean open = false;
@@ -169,6 +173,23 @@ public class PassportOverlay extends StackPane {
      */
     public void setCoverNode(Node cover) {
         this.coverNode = cover;
+    }
+
+    /**
+     * Registers a callback invoked after the passenger deposits funds into their wallet.
+     */
+    public void setOnWalletChanged(Runnable onWalletChanged) {
+        this.onWalletChanged = onWalletChanged;
+    }
+
+    /**
+     * Refreshes the displayed wallet balance from the current passenger.
+     */
+    public void refreshWalletBalance() {
+        if (passenger != null && walletValueLabel != null) {
+            double rounded = Math.round(passenger.getWalletBalance() * 100.0) / 100.0;
+            walletValueLabel.setText(String.format(Locale.ROOT, "$%.2f USD", rounded));
+        }
     }
 
     /**
@@ -506,7 +527,29 @@ public class PassportOverlay extends StackPane {
         }
 
         double roundedWallet = Math.round(passenger.getWalletBalance() * 100.0) / 100.0;
-        String walletText = String.format(Locale.ROOT, "$%.2f USD", roundedWallet);
+        walletValueLabel = new Label(String.format(Locale.ROOT, "$%.2f USD", roundedWallet));
+        walletValueLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0F2347;");
+
+        Label addFundsToggle = new Label("+ Add Funds");
+        addFundsToggle.setStyle(
+                "-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #0F2347; "
+                        + "-fx-background-color: #E6C766; -fx-background-radius: 6; -fx-padding: 4 9 4 9;");
+        addFundsToggle.setCursor(Cursor.HAND);
+
+        Region wSpacer = new Region();
+        HBox.setHgrow(wSpacer, Priority.ALWAYS);
+        HBox walletRow = new HBox(10.0, new VBox(2.0, fieldLabel("WALLET BALANCE"), walletValueLabel), wSpacer, addFundsToggle);
+        walletRow.setAlignment(Pos.CENTER_LEFT);
+
+        VBox depositDrawer = buildInlineDepositDrawer();
+        depositDrawer.setVisible(false);
+        depositDrawer.setManaged(false);
+        addFundsToggle.setOnMouseClicked(e -> {
+            boolean show = !depositDrawer.isVisible();
+            depositDrawer.setVisible(show);
+            depositDrawer.setManaged(show);
+            addFundsToggle.setText(show ? "Close" : "+ Add Funds");
+        });
 
         List<String> bookings = passenger.getBookingIds();
         int totalBookings = bookings == null ? 0 : bookings.size();
@@ -541,7 +584,8 @@ public class PassportOverlay extends StackPane {
         page.getChildren().addAll(
                 heading,
                 goldRule(),
-                infoPair("WALLET BALANCE", walletText),
+                walletRow,
+                depositDrawer,
                 new HBox(28.0,
                         infoPair("MEMBERSHIP", safe(passenger.getRole())),
                         infoPair("TOTAL BOOKINGS", String.valueOf(totalBookings))),
@@ -554,6 +598,78 @@ public class PassportOverlay extends StackPane {
                 bookingsNote
         );
         return page;
+    }
+
+    private VBox buildInlineDepositDrawer() {
+        TextField amountField = new TextField();
+        amountField.setPromptText("Amount (USD)");
+        amountField.setPrefWidth(120.0);
+        amountField.setStyle(
+                "-fx-background-color: #FFFFFF; -fx-border-color: #CBD5E1; -fx-border-radius: 6; "
+                        + "-fx-background-radius: 6; -fx-padding: 4 8 4 8; -fx-font-size: 11.5px;");
+
+        Label feedback = new Label();
+        feedback.setStyle("-fx-font-size: 10.5px;");
+        feedback.setVisible(false);
+        feedback.setManaged(false);
+
+        Button depositBtn = new Button("Deposit");
+        depositBtn.setStyle(
+                "-fx-background-color: #0F2347; -fx-text-fill: #D4AF37; -fx-font-weight: bold; "
+                        + "-fx-font-size: 11px; -fx-background-radius: 6; -fx-padding: 5 10 5 10;");
+        depositBtn.setCursor(Cursor.HAND);
+
+        Runnable doDeposit = () -> {
+            String raw = amountField.getText();
+            try {
+                double amount = Double.parseDouble(raw == null ? "" : raw.trim());
+                passenger.deposit(amount);
+                refreshWalletBalance();
+                amountField.clear();
+                feedback.setText(String.format(Locale.ROOT, "Added $%.2f to wallet.", amount));
+                feedback.setStyle("-fx-font-size: 10.5px; -fx-text-fill: #166534; -fx-font-weight: bold;");
+                feedback.setVisible(true);
+                feedback.setManaged(true);
+                if (onWalletChanged != null) {
+                    onWalletChanged.run();
+                }
+            } catch (RuntimeException ex) {
+                String msg = ex instanceof NumberFormatException
+                        ? "Enter a valid positive number."
+                        : ex.getMessage();
+                feedback.setText(msg);
+                feedback.setStyle("-fx-font-size: 10.5px; -fx-text-fill: #991B1B; -fx-font-weight: bold;");
+                feedback.setVisible(true);
+                feedback.setManaged(true);
+            }
+        };
+        depositBtn.setOnAction(e -> doDeposit.run());
+        amountField.setOnAction(e -> doDeposit.run());
+
+        HBox presets = new HBox(
+                6.0,
+                presetChip("+$100", "100", amountField),
+                presetChip("+$250", "250", amountField),
+                presetChip("+$500", "500", amountField));
+        HBox inputRow = new HBox(8.0, amountField, depositBtn);
+        inputRow.setAlignment(Pos.CENTER_LEFT);
+
+        VBox drawer = new VBox(6.0, presets, inputRow, feedback);
+        drawer.setStyle(
+                "-fx-background-color: #F4EFE2; -fx-background-radius: 8; "
+                        + "-fx-border-color: #E2D9C2; -fx-border-radius: 8; -fx-padding: 8 10 8 10;");
+        return drawer;
+    }
+
+    private static Label presetChip(String text, String value, TextField target) {
+        Label chip = new Label(text);
+        chip.setStyle(
+                "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #0F2347; "
+                        + "-fx-background-color: #FFFFFF; -fx-background-radius: 5; "
+                        + "-fx-border-color: #CBD5E1; -fx-border-radius: 5; -fx-padding: 2 7 2 7;");
+        chip.setCursor(Cursor.HAND);
+        chip.setOnMouseClicked(e -> target.setText(value));
+        return chip;
     }
 
     private VBox buildStampsPage() {

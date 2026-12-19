@@ -28,6 +28,7 @@ public class StubStampSource implements StampSource {
         records.add(build("BK-4004", "FL-1004", "CAI", "CDG", now.minusDays(120)));
         records.add(build("BK-4005", "FL-1005", "LHR", "JFK", now.minusDays(65)));
         records.add(build("BK-4006", "FL-1006", "NRT", "LAX", now.minusDays(20)));
+        records.add(new StampRecord("BK-4007", "FL-1011", "CAI", "SVO", "Russia", "RU", now.minusDays(10)));
         return Collections.unmodifiableList(records);
     }
 

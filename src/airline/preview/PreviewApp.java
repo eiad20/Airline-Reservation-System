@@ -62,6 +62,7 @@ public class PreviewApp extends Application {
     private PassportCover activeCover;
     private PassportOverlay activeOverlay;
     private Person currentUser;
+    private String currentScreen = "RADAR";
 
     /**
      * Launches the interactive preview window with stub flights, users, and bookings.
@@ -88,6 +89,15 @@ public class PreviewApp extends Application {
                 ticket.getSeatNumber(),
                 ticket.getSeatClass(),
                 ticket.getPrice()));
+        bookingsPanel.setOnTrackFlight(flightId -> {
+            showScreen("RADAR");
+            radarView.focusFlight(flightId);
+        });
+        bookingsPanel.setOnWalletChanged(() -> {
+            if (activeOverlay != null) {
+                activeOverlay.refreshWalletBalance();
+            }
+        });
         loginPanel = new LoginPanel(userManager, user -> {
             setCurrentUser(user);
             showScreen("RADAR");
@@ -155,6 +165,7 @@ public class PreviewApp extends Application {
     }
 
     private void showScreen(String key) {
+        currentScreen = key;
         setVisibleNode(radarView, "RADAR".equals(key));
         setVisibleNode(bookingsPanel, "BOOKINGS".equals(key));
         setVisibleNode(loginPanel, "LOGIN".equals(key));
@@ -162,8 +173,21 @@ public class PreviewApp extends Application {
         if ("BOOKINGS".equals(key)) {
             bookingsPanel.refresh();
         }
+        updatePassportVisibility();
         for (Map.Entry<String, Label> entry : navButtons.entrySet()) {
             entry.getValue().setStyle(entry.getKey().equals(key) ? NAV_BTN_ACTIVE : NAV_BTN_IDLE);
+        }
+    }
+
+    private void updatePassportVisibility() {
+        boolean showOnThisScreen = "RADAR".equals(currentScreen);
+        if (activeOverlay != null && !showOnThisScreen && activeOverlay.isOpen()) {
+            activeOverlay.close();
+        }
+        if (activeCover != null) {
+            boolean coverVisible = showOnThisScreen && (activeOverlay == null || !activeOverlay.isOpen());
+            activeCover.setVisible(coverVisible);
+            activeCover.setManaged(coverVisible);
         }
     }
 
@@ -191,6 +215,7 @@ public class PreviewApp extends Application {
         activeCover = new PassportCover(passenger);
         activeOverlay = new PassportOverlay(passenger, new StubStampSource());
         activeOverlay.setCoverNode(activeCover);
+        activeOverlay.setOnWalletChanged(() -> bookingsPanel.refresh());
         activeCover.setOnCoverClick(activeOverlay::open);
 
         StackPane.setAlignment(activeCover, Pos.TOP_RIGHT);
@@ -198,6 +223,7 @@ public class PreviewApp extends Application {
 
         rootOverlayHost.getChildren().addAll(activeCover, activeOverlay, ticketView);
         ticketView.toFront();
+        updatePassportVisibility();
     }
 
     private static void setVisibleNode(Node node, boolean visible) {

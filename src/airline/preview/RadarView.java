@@ -28,6 +28,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
@@ -49,6 +50,9 @@ public class RadarView extends StackPane {
     private static final double ACTIVE_OPACITY = 1.0;
     private static final double DETAILS_MARGIN = 16.0;
     private static final double HUD_MARGIN = 16.0;
+    private static final double MIN_ZOOM = 1.0;
+    private static final double MAX_ZOOM = 3.5;
+    private static final double AIRPORT_HOVER_RADIUS = 12.0;
 
     private static final Color FALLBACK_BG = Color.web("#0B1626");
     private static final Color GRATICULE_MINOR = Color.web("#1E324B");
@@ -74,10 +78,15 @@ public class RadarView extends StackPane {
                     + "-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 3 8 3 8;";
 
     private final FlightManager flightManager;
+    private final StackPane mapViewport = new StackPane();
+    private final StackPane mapContent = new StackPane();
+    private final Rectangle viewportClip = new Rectangle();
     private final Pane mapLayer = new Pane();
     private final Canvas routeCanvas = new Canvas();
     private final Pane markerLayer = new Pane();
     private final Rectangle markerClip = new Rectangle();
+    private final Label airportTooltip = new Label();
+    private final Label resetZoomPill = new Label("Reset Zoom");
     private final RadarDetailsPanel detailsPanel = new RadarDetailsPanel();
     private final Label hudCountLabel = new Label("Live Radar");
     private final TextField searchField = new TextField();
@@ -96,6 +105,12 @@ public class RadarView extends StackPane {
     private int lastInAirCount = -1;
     private int lastInactiveCount = -1;
     private double pulsePhase = 0.0;
+    private double zoomLevel = 1.0;
+    private double panStartX;
+    private double panStartY;
+    private double panOriginTx;
+    private double panOriginTy;
+    private boolean dragMoved;
 
     private static final class TrackedFlight {
         final Flight flight;
@@ -130,6 +145,22 @@ public class RadarView extends StackPane {
         markerLayer.setPickOnBounds(false);
         markerLayer.setClip(markerClip);
 
+        airportTooltip.setStyle(
+                "-fx-background-color: rgba(11, 22, 38, 0.94); -fx-text-fill: #F8FAFC; "
+                        + "-fx-font-size: 11px; -fx-font-weight: bold; -fx-background-radius: 6; "
+                        + "-fx-border-color: #D4AF37; -fx-border-radius: 6; -fx-border-width: 1; "
+                        + "-fx-padding: 4 8 4 8;");
+        airportTooltip.setMouseTransparent(true);
+        airportTooltip.setVisible(false);
+
+        mapContent.setAlignment(Pos.CENTER);
+        mapContent.getChildren().addAll(mapLayer, routeCanvas, markerLayer);
+        mapViewport.setAlignment(Pos.CENTER);
+        mapViewport.setClip(viewportClip);
+        mapViewport.getChildren().add(mapContent);
+        installZoomAndPan();
+        installAirportHover();
+
         VBox hudCard = buildStatusHud();
         StackPane.setAlignment(hudCard, Pos.BOTTOM_LEFT);
         StackPane.setMargin(hudCard, new Insets(HUD_MARGIN));
@@ -141,9 +172,18 @@ public class RadarView extends StackPane {
         StackPane.setAlignment(detailsPanel, Pos.CENTER_RIGHT);
         StackPane.setMargin(detailsPanel, new Insets(DETAILS_MARGIN));
 
-        getChildren().addAll(mapLayer, routeCanvas, markerLayer, filterBar, hudCard, detailsPanel);
+        getChildren().addAll(mapViewport, filterBar, hudCard, detailsPanel);
 
-        setOnMouseClicked(e -> clearSelection());
+        setOnMouseClicked(e -> {
+            if (!dragMoved) {
+                if (e.getClickCount() == 2) {
+                    resetZoom();
+                } else {
+                    clearSelection();
+                }
+            }
+            dragMoved = false;
+        });
 
         escHandler = event -> {
             if (event.getCode() == KeyCode.ESCAPE && (detailsPanel.isVisible() || selectedFlight != null)) {
@@ -230,7 +270,44 @@ public class RadarView extends StackPane {
             trackedFlights.add(new TrackedFlight(flight, origin, dest, marker));
         }
 
+        markerLayer.getChildren().add(airportTooltip);
         tick();
+    }
+
+    /**
+     * Highlights and opens the details panel for the flight matching the given ID.
+     */
+    public boolean focusFlight(String flightId) {
+        if (flightId == null || flightId.isBlank()) {
+            return false;
+        }
+        String needle = flightId.trim();
+        for (TrackedFlight tf : trackedFlights) {
+            if (tf.flight.getFlightId().equalsIgnoreCase(needle)) {
+                if (!matchesFilter(tf)) {
+                    activeFilterMode = "ALL";
+                    searchField.clear();
+                    updateFilterPillStyles();
+                }
+                selectFlight(tf.flight);
+                tick();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Resets zoom level and pan offset back to the full 2:1 world view.
+     */
+    public void resetZoom() {
+        zoomLevel = MIN_ZOOM;
+        mapContent.setScaleX(1.0);
+        mapContent.setScaleY(1.0);
+        mapContent.setTranslateX(0.0);
+        mapContent.setTranslateY(0.0);
+        resetZoomPill.setVisible(false);
+        resetZoomPill.setManaged(false);
     }
 
     /**
@@ -309,12 +386,123 @@ public class RadarView extends StackPane {
         pills.setAlignment(Pos.CENTER_LEFT);
         updateFilterPillStyles();
 
-        HBox bar = new HBox(8.0, searchField, pills);
+        resetZoomPill.setStyle(
+                "-fx-background-color: #1E3A8A; -fx-text-fill: #F8FAFC; "
+                        + "-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 3 8 3 8;");
+        resetZoomPill.setCursor(Cursor.HAND);
+        resetZoomPill.setVisible(false);
+        resetZoomPill.setManaged(false);
+        resetZoomPill.setOnMouseClicked(e -> {
+            e.consume();
+            resetZoom();
+        });
+
+        HBox bar = new HBox(8.0, searchField, pills, resetZoomPill);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setStyle(HUD_STYLE);
         bar.setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
         bar.addEventHandler(MouseEvent.MOUSE_CLICKED, MouseEvent::consume);
         return bar;
+    }
+
+    private void installZoomAndPan() {
+        mapViewport.addEventHandler(ScrollEvent.SCROLL, e -> {
+            if (e.getDeltaY() == 0) {
+                return;
+            }
+            double factor = e.getDeltaY() > 0 ? 1.15 : 1.0 / 1.15;
+            double nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomLevel * factor));
+            if (Math.abs(nextZoom - zoomLevel) < 0.001) {
+                return;
+            }
+            zoomLevel = nextZoom;
+            mapContent.setScaleX(zoomLevel);
+            mapContent.setScaleY(zoomLevel);
+            clampPan();
+
+            boolean zoomed = zoomLevel > 1.01;
+            resetZoomPill.setVisible(zoomed);
+            resetZoomPill.setManaged(zoomed);
+            e.consume();
+        });
+
+        mapViewport.addEventHandler(MouseEvent.MOUSE_PRESSED, e -> {
+            panStartX = e.getSceneX();
+            panStartY = e.getSceneY();
+            panOriginTx = mapContent.getTranslateX();
+            panOriginTy = mapContent.getTranslateY();
+            dragMoved = false;
+        });
+
+        mapViewport.addEventHandler(MouseEvent.MOUSE_DRAGGED, e -> {
+            if (zoomLevel <= 1.01) {
+                return;
+            }
+            double dx = e.getSceneX() - panStartX;
+            double dy = e.getSceneY() - panStartY;
+            if (Math.hypot(dx, dy) > 4.0) {
+                dragMoved = true;
+            }
+            mapContent.setTranslateX(panOriginTx + dx);
+            mapContent.setTranslateY(panOriginTy + dy);
+            clampPan();
+        });
+    }
+
+    private void clampPan() {
+        double w = mapLayer.getPrefWidth();
+        double h = mapLayer.getPrefHeight();
+        double maxTx = Math.max(0.0, (w * (zoomLevel - 1.0)) / 2.0);
+        double maxTy = Math.max(0.0, (h * (zoomLevel - 1.0)) / 2.0);
+        mapContent.setTranslateX(Math.max(-maxTx, Math.min(maxTx, mapContent.getTranslateX())));
+        mapContent.setTranslateY(Math.max(-maxTy, Math.min(maxTy, mapContent.getTranslateY())));
+    }
+
+    private void installAirportHover() {
+        mapContent.addEventHandler(MouseEvent.MOUSE_MOVED, e -> {
+            double w = mapLayer.getPrefWidth();
+            double h = mapLayer.getPrefHeight();
+            if (w <= 0 || h <= 0) {
+                return;
+            }
+            double mx = e.getX();
+            double my = e.getY();
+            Airport nearest = null;
+            double bestDist = AIRPORT_HOVER_RADIUS;
+
+            for (Airport ap : activeAirports.values()) {
+                double ax = xFor(ap.getLongitude(), w);
+                double ay = yFor(ap.getLatitude(), h);
+                double dist = Math.hypot(mx - ax, my - ay);
+                if (dist <= bestDist) {
+                    bestDist = dist;
+                    nearest = ap;
+                }
+            }
+
+            if (nearest != null) {
+                int deps = 0;
+                int arrs = 0;
+                for (TrackedFlight tf : trackedFlights) {
+                    if (tf.origin.getCode().equals(nearest.getCode())) {
+                        deps++;
+                    }
+                    if (tf.destination.getCode().equals(nearest.getCode())) {
+                        arrs++;
+                    }
+                }
+                airportTooltip.setText(nearest.toString() + "  ·  " + deps + " dep / " + arrs + " arr");
+                double ax = xFor(nearest.getLongitude(), w);
+                double ay = yFor(nearest.getLatitude(), h);
+                airportTooltip.setLayoutX(Math.min(w - 220.0, Math.max(8.0, ax + 8.0)));
+                airportTooltip.setLayoutY(Math.max(8.0, ay - 28.0));
+                airportTooltip.toFront();
+                airportTooltip.setVisible(true);
+            } else {
+                airportTooltip.setVisible(false);
+            }
+        });
+        mapContent.addEventHandler(MouseEvent.MOUSE_EXITED, e -> airportTooltip.setVisible(false));
     }
 
     private Label createFilterPill(String labelText, String mode) {
@@ -404,6 +592,16 @@ public class RadarView extends StackPane {
         double mapW = Math.min(availW, availH * 2.0);
         double mapH = mapW / 2.0;
 
+        mapViewport.setMinSize(mapW, mapH);
+        mapViewport.setPrefSize(mapW, mapH);
+        mapViewport.setMaxSize(mapW, mapH);
+        viewportClip.setWidth(mapW);
+        viewportClip.setHeight(mapH);
+
+        mapContent.setMinSize(mapW, mapH);
+        mapContent.setPrefSize(mapW, mapH);
+        mapContent.setMaxSize(mapW, mapH);
+
         mapLayer.setMinSize(mapW, mapH);
         mapLayer.setPrefSize(mapW, mapH);
         mapLayer.setMaxSize(mapW, mapH);
@@ -417,6 +615,8 @@ public class RadarView extends StackPane {
 
         markerClip.setWidth(mapW);
         markerClip.setHeight(mapH);
+
+        clampPan();
 
         if (usingFallbackMap && fallbackCanvas != null) {
             drawGraticule(mapW, mapH);

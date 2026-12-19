@@ -29,6 +29,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -211,11 +212,14 @@ public class MyBookingsPanel extends StackPane {
     private final BookingService bookingService;
     private final Label subtitleLabel = new Label();
     private final Label statusBanner = new Label();
+    private final Button addFundsBtn = new Button("+ Add Funds");
     private final VBox listContainer = new VBox(12.0);
     private final StackPane modalHost = new StackPane();
     private final Rectangle modalBackdrop = new Rectangle();
 
     private Consumer<TicketSummary> onViewTicket;
+    private Consumer<String> onTrackFlight;
+    private Runnable onWalletChanged;
     private Passenger currentPassenger;
     private boolean modalOpen = false;
     private boolean modalAnimating = false;
@@ -236,6 +240,12 @@ public class MyBookingsPanel extends StackPane {
         title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #F8FAFC;");
         subtitleLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #CBD5E1;");
 
+        addFundsBtn.setStyle(
+                "-fx-background-color: #D4AF37; -fx-text-fill: #0F2347; -fx-font-weight: bold; "
+                        + "-fx-font-size: 11.5px; -fx-background-radius: 7; -fx-padding: 7 14 7 14;");
+        addFundsBtn.setCursor(Cursor.HAND);
+        addFundsBtn.setOnAction(e -> openDepositOverlay());
+
         Button refreshBtn = new Button("Refresh");
         refreshBtn.setStyle(PRIMARY_BTN);
         refreshBtn.setCursor(Cursor.HAND);
@@ -243,7 +253,7 @@ public class MyBookingsPanel extends StackPane {
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox header = new HBox(12.0, new VBox(3.0, title, subtitleLabel), spacer, refreshBtn);
+        HBox header = new HBox(10.0, new VBox(3.0, title, subtitleLabel), spacer, addFundsBtn, refreshBtn);
         header.setAlignment(Pos.CENTER_LEFT);
 
         statusBanner.setMaxWidth(Double.MAX_VALUE);
@@ -287,6 +297,20 @@ public class MyBookingsPanel extends StackPane {
     }
 
     /**
+     * Sets an optional handler invoked when the user clicks "Track on Radar" on a booking card.
+     */
+    public void setOnTrackFlight(Consumer<String> onTrackFlight) {
+        this.onTrackFlight = onTrackFlight;
+    }
+
+    /**
+     * Sets an optional handler invoked after funds are deposited into the passenger's wallet.
+     */
+    public void setOnWalletChanged(Runnable onWalletChanged) {
+        this.onWalletChanged = onWalletChanged;
+    }
+
+    /**
      * Sets the active passenger whose bookings are displayed and refreshes the list.
      */
     public void setPassenger(Passenger passenger) {
@@ -302,12 +326,14 @@ public class MyBookingsPanel extends StackPane {
         listContainer.getChildren().clear();
 
         if (currentPassenger == null) {
+            addFundsBtn.setDisable(true);
             subtitleLabel.setText("Not signed in");
             Label empty = new Label("Sign in as a passenger to view, modify, or cancel bookings.");
             empty.setStyle("-fx-font-size: 13.5px; -fx-text-fill: #94A3B8; -fx-padding: 32 0 0 0;");
             listContainer.getChildren().add(empty);
             return;
         }
+        addFundsBtn.setDisable(false);
 
         double wallet = Math.round(currentPassenger.getWalletBalance() * 100.0) / 100.0;
         subtitleLabel.setText(String.format(
@@ -376,6 +402,15 @@ public class MyBookingsPanel extends StackPane {
         cancelBtn.setOnAction(e -> openCancelBookingOverlay(item));
 
         HBox actions = new HBox(10.0, ticketBtn, seatBtn, cancelBtn);
+        if (onTrackFlight != null && !isCancelled) {
+            Button trackBtn = new Button("✈ Track on Radar");
+            trackBtn.setStyle(
+                    "-fx-background-color: #DBEAFE; -fx-text-fill: #1E3A8A; -fx-font-weight: bold; "
+                            + "-fx-font-size: 11.5px; -fx-background-radius: 7; -fx-padding: 7 12 7 12;");
+            trackBtn.setCursor(Cursor.HAND);
+            trackBtn.setOnAction(e -> onTrackFlight.accept(item.getFlightId()));
+            actions.getChildren().add(trackBtn);
+        }
         actions.setAlignment(Pos.CENTER_LEFT);
         actions.setPadding(new Insets(4.0, 0.0, 0.0, 0.0));
 
@@ -397,6 +432,107 @@ public class MyBookingsPanel extends StackPane {
         } catch (AirlineException | InvalidInputException ex) {
             showError(ex.getMessage());
         }
+    }
+
+    // ---------- Custom Animated Wallet Top-Up Overlay ----------
+
+    private void openDepositOverlay() {
+        if (currentPassenger == null || modalOpen || modalAnimating) {
+            return;
+        }
+        hideBanner();
+
+        VBox card = new VBox(14.0);
+        card.setMinWidth(390.0);
+        card.setPrefWidth(390.0);
+        card.setMaxWidth(390.0);
+        card.setMaxHeight(USE_PREF_SIZE);
+        card.setStyle(MODAL_CARD_STYLE);
+        card.setEffect(new DropShadow(26.0, 0.0, 12.0, MODAL_SHADOW));
+        card.addEventHandler(MouseEvent.MOUSE_CLICKED, MouseEvent::consume);
+
+        Label title = new Label("Add Wallet Funds");
+        title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0F2347;");
+        Label closeX = new Label("✕");
+        closeX.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #64748B;");
+        closeX.setCursor(Cursor.HAND);
+        closeX.setOnMouseClicked(e -> closeModal());
+
+        Region hSpacer = new Region();
+        HBox.setHgrow(hSpacer, Priority.ALWAYS);
+        HBox header = new HBox(10.0, title, hSpacer, closeX);
+        header.setAlignment(Pos.CENTER_LEFT);
+
+        double curBal = Math.round(currentPassenger.getWalletBalance() * 100.0) / 100.0;
+        Label balMeta = new Label(String.format(Locale.ROOT, "Current Balance: $%.2f USD", curBal));
+        balMeta.setStyle("-fx-font-size: 12.5px; -fx-font-weight: bold; -fx-text-fill: #334155;");
+
+        TextField amountField = new TextField();
+        amountField.setPromptText("Enter amount (e.g. 250.00)");
+        amountField.setStyle(
+                "-fx-background-color: #FFFFFF; -fx-border-color: #CBD5E1; -fx-border-radius: 7; "
+                        + "-fx-background-radius: 7; -fx-padding: 8 10 8 10; -fx-font-size: 13px;");
+
+        HBox presets = new HBox(
+                8.0,
+                depositPreset("+$100", "100", amountField),
+                depositPreset("+$250", "250", amountField),
+                depositPreset("+$500", "500", amountField),
+                depositPreset("+$1000", "1000", amountField));
+        presets.setAlignment(Pos.CENTER_LEFT);
+
+        Label inlineErr = new Label();
+        inlineErr.setStyle("-fx-font-size: 11px; -fx-text-fill: #991B1B; -fx-font-weight: bold;");
+        inlineErr.setVisible(false);
+        inlineErr.setManaged(false);
+
+        Button cancelBtn = new Button("Cancel");
+        cancelBtn.setStyle(SECONDARY_BTN);
+        cancelBtn.setCursor(Cursor.HAND);
+        cancelBtn.setOnAction(e -> closeModal());
+
+        Button depositBtn = new Button("Deposit Funds");
+        depositBtn.setStyle(PRIMARY_BTN);
+        depositBtn.setCursor(Cursor.HAND);
+
+        Runnable submit = () -> {
+            try {
+                double amount = Double.parseDouble(amountField.getText() == null ? "" : amountField.getText().trim());
+                currentPassenger.deposit(amount);
+                closeModal();
+                showSuccess(String.format(Locale.ROOT, "Deposited $%.2f into your wallet.", amount));
+                refresh();
+                if (onWalletChanged != null) {
+                    onWalletChanged.run();
+                }
+            } catch (RuntimeException ex) {
+                inlineErr.setText(ex instanceof NumberFormatException
+                        ? "Please enter a valid positive number."
+                        : ex.getMessage());
+                inlineErr.setVisible(true);
+                inlineErr.setManaged(true);
+            }
+        };
+        depositBtn.setOnAction(e -> submit.run());
+        amountField.setOnAction(e -> submit.run());
+
+        Region fSpacer = new Region();
+        HBox.setHgrow(fSpacer, Priority.ALWAYS);
+        HBox footer = new HBox(10.0, fSpacer, cancelBtn, depositBtn);
+        footer.setAlignment(Pos.CENTER_RIGHT);
+
+        card.getChildren().addAll(header, balMeta, presets, amountField, inlineErr, footer);
+        openModalCard(card);
+    }
+
+    private static Button depositPreset(String label, String value, TextField target) {
+        Button btn = new Button(label);
+        btn.setStyle(
+                "-fx-background-color: #EFE8D6; -fx-text-fill: #0F2347; -fx-font-weight: bold; "
+                        + "-fx-font-size: 11px; -fx-background-radius: 6; -fx-padding: 5 10 5 10;");
+        btn.setCursor(Cursor.HAND);
+        btn.setOnAction(e -> target.setText(value));
+        return btn;
     }
 
     // ---------- Custom Animated Change Seat Cabin Overlay ----------
