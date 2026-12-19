@@ -138,6 +138,11 @@ class PaymentPanelTest {
         assertTrue(PaymentPanel.isGoldenTestCard("5555 5555 5555 4444"));
         assertFalse(PaymentPanel.isGoldenTestCard("4111111111111111"));
         assertFalse(PaymentPanel.isGoldenTestCard(null));
+
+        assertEquals("VISA", PaymentPanel.resolveDisplayedCardBrand("4242", "MASTERCARD"));
+        assertEquals("MASTERCARD", PaymentPanel.resolveDisplayedCardBrand("5555", "VISA"));
+        assertEquals("MASTERCARD", PaymentPanel.resolveDisplayedCardBrand("", "MASTERCARD"));
+        assertEquals("VISA", PaymentPanel.resolveDisplayedCardBrand("", "VISA"));
     }
 
     @Test

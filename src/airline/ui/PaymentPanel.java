@@ -212,7 +212,7 @@ public class PaymentPanel extends StackPane {
     private final VBox cardFrontFace = new VBox(10.0);
     private final VBox cardBackFace = new VBox(9.0);
     private final Rectangle cardSheenBar = new Rectangle(75.0, CARD_H);
-    private final Label cardNetworkLabel = new Label("SKY CARD");
+    private final HBox cardBrandLogoBox = new HBox(5.0);
     private final Label cardEditionBadge = new Label("AIRLINE PAY");
     private final Label cardNumberPreview = new Label("••••  ••••  ••••  ••••");
     private final Label cardHolderPreview = new Label("PASSENGER");
@@ -222,6 +222,8 @@ public class PaymentPanel extends StackPane {
     private boolean cardFlipped = false;
     private boolean cardFlipping = false;
     private boolean goldenSkinActive = false;
+    private String selectedCardBrand = "VISA";
+    private String lastShownCardBrand = "";
 
     // wallet preview nodes with rotating vault dial
     private final VBox walletPreviewCard = new VBox(9.0);
@@ -252,6 +254,10 @@ public class PaymentPanel extends StackPane {
     private final VBox cashForm = new VBox(10.0);
     private final TextField cardNumberField = new TextField();
     private final TextField cardExpiryField = new TextField();
+    private final Button visaBrandBtn = new Button();
+    private final Button mastercardBrandBtn = new Button();
+    private final Label detectedBrandPill = new Label("Auto: Visa / Mastercard");
+    private final Label brandMismatchHint = new Label();
     private final Label walletFormSummary = new Label();
     private final Button payButton = new Button("Complete Payment");
 
@@ -425,6 +431,25 @@ public class PaymentPanel extends StackPane {
         }
         String digits = rawCardNumber.replaceAll("\\D", "");
         return "4242424242424242".equals(digits) || "5555555555554444".equals(digits);
+    }
+
+    // picks which brand logo to show: prefers detected prefix from typed digits, falls back to user selection
+    public static String resolveDisplayedCardBrand(String rawCardNumber, String preferredBrand) {
+        String detected = detectCardNetwork(rawCardNumber);
+        if (!"SKY CARD".equals(detected)) {
+            return detected;
+        }
+        if (preferredBrand != null && !preferredBrand.isBlank()) {
+            String p = preferredBrand.trim().toUpperCase(Locale.ROOT);
+            if ("VISA".equals(p) || "MASTERCARD".equals(p)) {
+                return p;
+            }
+        }
+        return "SKY CARD";
+    }
+
+    public String getSelectedCardBrand() {
+        return selectedCardBrand;
     }
 
     public Booking getBooking() {
@@ -887,12 +912,12 @@ public class PaymentPanel extends StackPane {
 
         cardEditionBadge.setStyle(
                 "-fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: #D4AF37;");
-        cardNetworkLabel.setStyle(
-                "-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #F8FAFC;");
+        cardBrandLogoBox.setAlignment(Pos.CENTER_RIGHT);
         Region topSpacer = new Region();
         HBox.setHgrow(topSpacer, Priority.ALWAYS);
-        HBox cardTopRow = new HBox(8.0, cardEditionBadge, topSpacer, cardNetworkLabel);
+        HBox cardTopRow = new HBox(8.0, cardEditionBadge, topSpacer, cardBrandLogoBox);
         cardTopRow.setAlignment(Pos.CENTER_LEFT);
+        renderCardBrandLogo("VISA", false);
 
         // emv gold chip with a hidden 5-click lounge easter egg
         Rectangle chip = new Rectangle(38.0, 26.0);
@@ -1184,9 +1209,47 @@ public class PaymentPanel extends StackPane {
     }
 
     private void buildCardForm() {
+        // clickable visa and mastercard selector pills that sync with typed card prefix
+        Label visaGraphic = new Label("VISA");
+        visaGraphic.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-font-style: italic; -fx-text-fill: #FFFFFF;");
+        visaBrandBtn.setGraphic(visaGraphic);
+        visaBrandBtn.setMaxWidth(Double.MAX_VALUE);
+        visaBrandBtn.setCursor(Cursor.HAND);
+        visaBrandBtn.setOnAction(e -> selectCardBrand("VISA", true));
+        HBox.setHgrow(visaBrandBtn, Priority.ALWAYS);
+
+        HBox mcGraphic = new HBox(6.0, buildMastercardCircles(6.5), new Label("Mastercard"));
+        mcGraphic.setAlignment(Pos.CENTER);
+        ((Label) mcGraphic.getChildren().get(1)).setStyle(
+                "-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #0F2347;");
+        mastercardBrandBtn.setGraphic(mcGraphic);
+        mastercardBrandBtn.setMaxWidth(Double.MAX_VALUE);
+        mastercardBrandBtn.setCursor(Cursor.HAND);
+        mastercardBrandBtn.setOnAction(e -> selectCardBrand("MASTERCARD", true));
+        HBox.setHgrow(mastercardBrandBtn, Priority.ALWAYS);
+
+        HBox brandPickerRow = new HBox(8.0, visaBrandBtn, mastercardBrandBtn);
+        brandPickerRow.setAlignment(Pos.CENTER_LEFT);
+
+        detectedBrandPill.setStyle(
+                "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #475569; "
+                        + "-fx-background-color: #EFE8D6; -fx-background-radius: 6; -fx-padding: 2 8 2 8;");
+
+        Label numberLabel = new Label("Card Number");
+        numberLabel.setStyle(FIELD_LABEL_STYLE);
+        Region numSpacer = new Region();
+        HBox.setHgrow(numSpacer, Priority.ALWAYS);
+        HBox numberHeader = new HBox(6.0, numberLabel, numSpacer, detectedBrandPill);
+        numberHeader.setAlignment(Pos.CENTER_LEFT);
+
         cardNumberField.setPromptText("e.g. 4242-4242-4242-4242");
         cardNumberField.setStyle(INPUT_STYLE);
         cardNumberField.textProperty().addListener((obs, oldVal, newVal) -> updateLiveCardPreview());
+
+        brandMismatchHint.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #B45309;");
+        brandMismatchHint.setWrapText(true);
+        brandMismatchHint.setVisible(false);
+        brandMismatchHint.setManaged(false);
 
         cardExpiryField.setPromptText("MM/YY");
         cardExpiryField.setStyle(INPUT_STYLE);
@@ -1197,14 +1260,20 @@ public class PaymentPanel extends StackPane {
         cardExpiryField.setOnAction(e -> handlePayAction());
 
         Label simulatedNote = new Label(
-                "Simulated card check: validates Luhn card format and non-expired MM/YY date.");
-        simulatedNote.setStyle("-fx-font-size: 11px; -fx-text-fill: #64748B;");
+                "Validated by Validator.validateCard: checks Luhn checksum and non-expired MM/YY.");
+        simulatedNote.setStyle("-fx-font-size: 10.5px; -fx-text-fill: #64748B;");
         simulatedNote.setWrapText(true);
 
+        VBox cardNumberBlock = new VBox(4.0, numberHeader, cardNumberField, brandMismatchHint);
+        VBox brandBlock = new VBox(4.0, labeledField("Card Type (Visa / Mastercard)", brandPickerRow));
+
         cardForm.getChildren().addAll(
-                labeledField("Card Number", cardNumberField),
+                brandBlock,
+                cardNumberBlock,
                 labeledField("Expiry Date (MM/YY)", cardExpiryField),
                 simulatedNote);
+
+        applyCardBrandButtonStyles();
     }
 
     private void buildWalletForm() {
@@ -1502,10 +1571,157 @@ public class PaymentPanel extends StackPane {
         }
     }
 
+    private void selectCardBrand(String brand, boolean userClicked) {
+        this.selectedCardBrand = "MASTERCARD".equalsIgnoreCase(brand) ? "MASTERCARD" : "VISA";
+        applyCardBrandButtonStyles();
+
+        if ("MASTERCARD".equals(selectedCardBrand)) {
+            cardNumberField.setPromptText("e.g. 5555-5555-5555-4444");
+        } else {
+            cardNumberField.setPromptText("e.g. 4242-4242-4242-4242");
+        }
+
+        String raw = cardNumberField.getText();
+        String detected = detectCardNetwork(raw);
+        if (userClicked) {
+            playCardSheen();
+            // if the user already typed digits from another network, warn gently without blocking validator
+            if (!"SKY CARD".equals(detected) && !detected.equals(selectedCardBrand)) {
+                brandMismatchHint.setText("Note: Card number looks like " + detected
+                        + " while " + selectedCardBrand + " is selected.");
+                brandMismatchHint.setVisible(true);
+                brandMismatchHint.setManaged(true);
+            } else {
+                brandMismatchHint.setVisible(false);
+                brandMismatchHint.setManaged(false);
+            }
+            renderCardBrandLogo(selectedCardBrand, true);
+            updateDetectedBrandPill(detected);
+        } else {
+            brandMismatchHint.setVisible(false);
+            brandMismatchHint.setManaged(false);
+        }
+    }
+
+    private void applyCardBrandButtonStyles() {
+        boolean isVisa = "VISA".equals(selectedCardBrand);
+        visaBrandBtn.setStyle(isVisa
+                ? "-fx-background-color: #1A1F71; -fx-background-radius: 8; -fx-border-color: #D4AF37; "
+                        + "-fx-border-radius: 8; -fx-border-width: 1.6; -fx-padding: 6 12 6 12;"
+                : "-fx-background-color: #F1F5F9; -fx-background-radius: 8; -fx-border-color: #CBD5E1; "
+                        + "-fx-border-radius: 8; -fx-border-width: 1.0; -fx-padding: 6 12 6 12;");
+        if (visaBrandBtn.getGraphic() instanceof Label lbl) {
+            lbl.setStyle(isVisa
+                    ? "-fx-font-size: 12px; -fx-font-weight: bold; -fx-font-style: italic; -fx-text-fill: #FFFFFF;"
+                    : "-fx-font-size: 12px; -fx-font-weight: bold; -fx-font-style: italic; -fx-text-fill: #334155;");
+        }
+
+        mastercardBrandBtn.setStyle(!isVisa
+                ? "-fx-background-color: #1F1917; -fx-background-radius: 8; -fx-border-color: #F79E1B; "
+                        + "-fx-border-radius: 8; -fx-border-width: 1.6; -fx-padding: 6 12 6 12;"
+                : "-fx-background-color: #F1F5F9; -fx-background-radius: 8; -fx-border-color: #CBD5E1; "
+                        + "-fx-border-radius: 8; -fx-border-width: 1.0; -fx-padding: 6 12 6 12;");
+        if (mastercardBrandBtn.getGraphic() instanceof HBox box && box.getChildren().size() > 1
+                && box.getChildren().get(1) instanceof Label lbl) {
+            lbl.setStyle(!isVisa
+                    ? "-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #F8FAFC;"
+                    : "-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #334155;");
+        }
+    }
+
+    private void updateDetectedBrandPill(String detected) {
+        if ("VISA".equals(detected)) {
+            detectedBrandPill.setText("Detected: VISA");
+            detectedBrandPill.setStyle(
+                    "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF; "
+                            + "-fx-background-color: #1A1F71; -fx-background-radius: 6; -fx-padding: 2 8 2 8;");
+        } else if ("MASTERCARD".equals(detected)) {
+            detectedBrandPill.setText("Detected: MASTERCARD");
+            detectedBrandPill.setStyle(
+                    "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FEF3C7; "
+                            + "-fx-background-color: #B91C1C; -fx-background-radius: 6; -fx-padding: 2 8 2 8;");
+        } else if ("AMEX".equals(detected)) {
+            detectedBrandPill.setText("Detected: AMEX");
+            detectedBrandPill.setStyle(
+                    "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF; "
+                            + "-fx-background-color: #0369A1; -fx-background-radius: 6; -fx-padding: 2 8 2 8;");
+        } else {
+            detectedBrandPill.setText("Selected: " + selectedCardBrand);
+            detectedBrandPill.setStyle(
+                    "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #475569; "
+                            + "-fx-background-color: #EFE8D6; -fx-background-radius: 6; -fx-padding: 2 8 2 8;");
+        }
+    }
+
+    // renders crisp visa italic text or overlapping red/orange mastercard circles on the card preview
+    private void renderCardBrandLogo(String brand, boolean animatePop) {
+        String safeBrand = brand == null ? "SKY CARD" : brand.toUpperCase(Locale.ROOT);
+        if (safeBrand.equals(lastShownCardBrand)) {
+            return;
+        }
+        lastShownCardBrand = safeBrand;
+        cardBrandLogoBox.getChildren().clear();
+
+        if ("VISA".equals(safeBrand)) {
+            Label visa = new Label("VISA");
+            visa.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-font-style: italic; "
+                    + "-fx-text-fill: #FFFFFF;");
+            Region underline = new Region();
+            underline.setPrefSize(38.0, 2.5);
+            underline.setMaxSize(38.0, 2.5);
+            underline.setStyle("-fx-background-color: #FACC15; -fx-background-radius: 2;");
+            VBox stack = new VBox(1.0, visa, underline);
+            stack.setAlignment(Pos.CENTER_RIGHT);
+            cardBrandLogoBox.getChildren().add(stack);
+        } else if ("MASTERCARD".equals(safeBrand)) {
+            Label mc = new Label("mastercard");
+            mc.setStyle("-fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: #FDE68A;");
+            VBox stack = new VBox(1.0, buildMastercardCircles(8.5), mc);
+            stack.setAlignment(Pos.CENTER_RIGHT);
+            cardBrandLogoBox.getChildren().add(stack);
+        } else {
+            Label generic = new Label(safeBrand);
+            generic.setStyle("-fx-font-size: 12.5px; -fx-font-weight: bold; -fx-text-fill: #F8FAFC;");
+            cardBrandLogoBox.getChildren().add(generic);
+        }
+
+        if (animatePop) {
+            ScaleTransition pop = new ScaleTransition(Duration.millis(170.0), cardBrandLogoBox);
+            pop.setFromX(0.75);
+            pop.setFromY(0.75);
+            pop.setToX(1.0);
+            pop.setToY(1.0);
+            pop.setInterpolator(Interpolator.EASE_OUT);
+            pop.play();
+        }
+    }
+
+    private static Pane buildMastercardCircles(double radius) {
+        double overlap = radius * 1.15;
+        Circle red = new Circle(radius, radius, radius, Color.web("#EB001B"));
+        Circle orange = new Circle(radius + overlap, radius, radius, Color.rgb(247, 158, 27, 0.88));
+        Pane logo = new Pane(red, orange);
+        double w = radius * 2.0 + overlap;
+        double h = radius * 2.0;
+        logo.setMinSize(w, h);
+        logo.setPrefSize(w, h);
+        logo.setMaxSize(w, h);
+        return logo;
+    }
+
     private void updateLiveCardPreview() {
         String raw = cardNumberField.getText();
         cardNumberPreview.setText(formatCardPreview(raw));
-        cardNetworkLabel.setText(detectCardNetwork(raw));
+
+        String detected = detectCardNetwork(raw);
+        if ("VISA".equals(detected) || "MASTERCARD".equals(detected)) {
+            selectCardBrand(detected, false);
+        } else {
+            brandMismatchHint.setVisible(false);
+            brandMismatchHint.setManaged(false);
+        }
+        updateDetectedBrandPill(detected);
+        renderCardBrandLogo(resolveDisplayedCardBrand(raw, selectedCardBrand), true);
 
         boolean golden = isGoldenTestCard(raw);
         if (golden && !goldenSkinActive) {
@@ -2066,11 +2282,14 @@ public class PaymentPanel extends StackPane {
         }
     }
 
-    // easter egg 5: ctrl+shift+t auto fills a valid demo card for quick testing or presentation
+    // easter egg 5: ctrl+shift+t auto fills a valid demo visa or mastercard matching the selected option
     private void triggerDemoCardShortcut() {
         selectMethod(METHOD_CARD);
         String validExpiry = YearMonth.now().plusYears(2).format(DateTimeFormatter.ofPattern("MM/yy"));
-        cardNumberField.setText("4242-4242-4242-4242");
+        String demoNumber = "MASTERCARD".equals(selectedCardBrand)
+                ? "5555-5555-5555-4444"
+                : "4242-4242-4242-4242";
+        cardNumberField.setText(demoNumber);
         cardExpiryField.setText(validExpiry);
     }
 
