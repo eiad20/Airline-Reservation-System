@@ -125,7 +125,9 @@ public class Invoice {
 
         String methodLabel = payment.getPaymentType();
         if (payment instanceof CreditCardPayment card) {
-            methodLabel = methodLabel + " (" + card.getMaskedCardNumber() + ")";
+            CardNetwork net = card.getCardNetwork();
+            String brand = net == CardNetwork.UNKNOWN ? "" : net.getDisplayName() + " ";
+            methodLabel = methodLabel + " (" + brand + card.getMaskedCardNumber() + ")";
         }
 
         StringBuilder sb = new StringBuilder();

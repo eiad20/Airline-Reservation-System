@@ -129,20 +129,17 @@ class PaymentPanelTest {
         assertEquals("VISA", PaymentPanel.detectCardNetwork("4242-4242-4242-4242"));
         assertEquals("MASTERCARD", PaymentPanel.detectCardNetwork("5555 5555 5555 4444"));
         assertEquals("AMEX", PaymentPanel.detectCardNetwork("378282246310005"));
+        assertEquals("DISCOVER", PaymentPanel.detectCardNetwork("6011111111111117"));
         assertEquals("SKY CARD", PaymentPanel.detectCardNetwork(""));
 
         assertEquals("4242  42••  ••••  ••••", PaymentPanel.formatCardPreview("4242-42"));
+        assertEquals("3782  822463  10005", PaymentPanel.formatCardPreview("378282246310005"));
         assertEquals("••••  ••••  ••••  ••••", PaymentPanel.formatCardPreview(null));
 
         assertTrue(PaymentPanel.isGoldenTestCard("4242-4242-4242-4242"));
         assertTrue(PaymentPanel.isGoldenTestCard("5555 5555 5555 4444"));
         assertFalse(PaymentPanel.isGoldenTestCard("4111111111111111"));
         assertFalse(PaymentPanel.isGoldenTestCard(null));
-
-        assertEquals("VISA", PaymentPanel.resolveDisplayedCardBrand("4242", "MASTERCARD"));
-        assertEquals("MASTERCARD", PaymentPanel.resolveDisplayedCardBrand("5555", "VISA"));
-        assertEquals("MASTERCARD", PaymentPanel.resolveDisplayedCardBrand("", "MASTERCARD"));
-        assertEquals("VISA", PaymentPanel.resolveDisplayedCardBrand("", "VISA"));
     }
 
     @Test

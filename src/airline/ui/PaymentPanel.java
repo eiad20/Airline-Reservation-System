@@ -5,6 +5,7 @@ import airline.booking.Seat;
 import airline.exceptions.InvalidInputException;
 import airline.exceptions.PaymentFailedException;
 import airline.flights.Flight;
+import airline.payment.CardNetwork;
 import airline.payment.CashPayment;
 import airline.payment.CreditCardPayment;
 import airline.payment.Invoice;
@@ -162,6 +163,22 @@ public class PaymentPanel extends StackPane {
             "-fx-background-color: linear-gradient(to bottom right, #0B1626, #173463); "
                     + "-fx-background-radius: 14; -fx-border-color: #D4AF37; "
                     + "-fx-border-radius: 14; -fx-border-width: 1.5; -fx-padding: 15;";
+    private static final String VISA_CARD_STYLE =
+            "-fx-background-color: linear-gradient(to bottom right, #0E1B4D, #1D4ED8, #102568); "
+                    + "-fx-background-radius: 14; -fx-border-color: #E6C766; "
+                    + "-fx-border-radius: 14; -fx-border-width: 1.6; -fx-padding: 15;";
+    private static final String MASTERCARD_CARD_STYLE =
+            "-fx-background-color: linear-gradient(to bottom right, #1C1216, #5A1620, #2A1610); "
+                    + "-fx-background-radius: 14; -fx-border-color: #F79E1B; "
+                    + "-fx-border-radius: 14; -fx-border-width: 1.6; -fx-padding: 15;";
+    private static final String AMEX_CARD_STYLE =
+            "-fx-background-color: linear-gradient(to bottom right, #0B3642, #1B7A8C, #0E4957); "
+                    + "-fx-background-radius: 14; -fx-border-color: #CBD5E1; "
+                    + "-fx-border-radius: 14; -fx-border-width: 1.6; -fx-padding: 15;";
+    private static final String DISCOVER_CARD_STYLE =
+            "-fx-background-color: linear-gradient(to bottom right, #1E293B, #334155, #9A3412); "
+                    + "-fx-background-radius: 14; -fx-border-color: #FB923C; "
+                    + "-fx-border-radius: 14; -fx-border-width: 1.6; -fx-padding: 15;";
     private static final String BLACK_GOLD_CARD_STYLE =
             "-fx-background-color: linear-gradient(to bottom right, #0A0A0D, #29220F, #0F0F14); "
                     + "-fx-background-radius: 14; -fx-border-color: #FACC15; "
@@ -211,6 +228,7 @@ public class PaymentPanel extends StackPane {
     private final StackPane creditCardVisual = new StackPane();
     private final VBox cardFrontFace = new VBox(10.0);
     private final VBox cardBackFace = new VBox(9.0);
+    private final Pane cardWatermarkLayer = new Pane();
     private final Rectangle cardSheenBar = new Rectangle(75.0, CARD_H);
     private final HBox cardBrandLogoBox = new HBox(5.0);
     private final Label cardEditionBadge = new Label("AIRLINE PAY");
@@ -222,8 +240,8 @@ public class PaymentPanel extends StackPane {
     private boolean cardFlipped = false;
     private boolean cardFlipping = false;
     private boolean goldenSkinActive = false;
-    private String selectedCardBrand = "VISA";
-    private String lastShownCardBrand = "";
+    private CardNetwork displayedCardNetwork = null;
+    private int demoCycleIndex = 0;
 
     // wallet preview nodes with rotating vault dial
     private final VBox walletPreviewCard = new VBox(9.0);
@@ -254,10 +272,11 @@ public class PaymentPanel extends StackPane {
     private final VBox cashForm = new VBox(10.0);
     private final TextField cardNumberField = new TextField();
     private final TextField cardExpiryField = new TextField();
-    private final Button visaBrandBtn = new Button();
-    private final Button mastercardBrandBtn = new Button();
-    private final Label detectedBrandPill = new Label("Auto: Visa / Mastercard");
-    private final Label brandMismatchHint = new Label();
+    private final Label detectedBrandPill = new Label("Auto-detecting card...");
+    private final StackPane miniVisaIcon = buildMiniNetworkIcon(CardNetwork.VISA);
+    private final StackPane miniMcIcon = buildMiniNetworkIcon(CardNetwork.MASTERCARD);
+    private final StackPane miniAmexIcon = buildMiniNetworkIcon(CardNetwork.AMEX);
+    private final StackPane miniDiscoverIcon = buildMiniNetworkIcon(CardNetwork.DISCOVER);
     private final Label walletFormSummary = new Label();
     private final Button payButton = new Button("Complete Payment");
 
@@ -390,27 +409,28 @@ public class PaymentPanel extends StackPane {
         return manager.generateInvoice(booking, completed);
     }
 
-    // detects card network prefix for the live visual card badge
+    // delegates card brand detection to CardNetwork in airline.payment so ui and payment model share one rule
     public static String detectCardNetwork(String rawCardNumber) {
-        if (rawCardNumber == null) {
-            return "SKY CARD";
-        }
-        String digits = rawCardNumber.replaceAll("\\D", "");
-        if (digits.startsWith("4")) {
-            return "VISA";
-        }
-        if (digits.startsWith("5") || digits.startsWith("2")) {
-            return "MASTERCARD";
-        }
-        if (digits.startsWith("34") || digits.startsWith("37")) {
-            return "AMEX";
-        }
-        return "SKY CARD";
+        CardNetwork network = CardNetwork.detect(rawCardNumber);
+        return network == CardNetwork.UNKNOWN ? "SKY CARD" : network.name();
     }
 
-    // formats partial or full card digits into 4-digit groups for the card front display
+    // formats partial or full card digits (4-6-5 for amex, 4-4-4-4 for all other cards)
     public static String formatCardPreview(String rawCardNumber) {
         String digits = rawCardNumber == null ? "" : rawCardNumber.replaceAll("\\D", "");
+        if (CardNetwork.detect(digits) == CardNetwork.AMEX) {
+            if (digits.length() > 15) {
+                digits = digits.substring(0, 15);
+            }
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 15; i++) {
+                if (i == 4 || i == 10) {
+                    sb.append("  ");
+                }
+                sb.append(i < digits.length() ? digits.charAt(i) : '•');
+            }
+            return sb.toString();
+        }
         if (digits.length() > 16) {
             digits = digits.substring(0, 16);
         }
@@ -431,25 +451,6 @@ public class PaymentPanel extends StackPane {
         }
         String digits = rawCardNumber.replaceAll("\\D", "");
         return "4242424242424242".equals(digits) || "5555555555554444".equals(digits);
-    }
-
-    // picks which brand logo to show: prefers detected prefix from typed digits, falls back to user selection
-    public static String resolveDisplayedCardBrand(String rawCardNumber, String preferredBrand) {
-        String detected = detectCardNetwork(rawCardNumber);
-        if (!"SKY CARD".equals(detected)) {
-            return detected;
-        }
-        if (preferredBrand != null && !preferredBrand.isBlank()) {
-            String p = preferredBrand.trim().toUpperCase(Locale.ROOT);
-            if ("VISA".equals(p) || "MASTERCARD".equals(p)) {
-                return p;
-            }
-        }
-        return "SKY CARD";
-    }
-
-    public String getSelectedCardBrand() {
-        return selectedCardBrand;
     }
 
     public Booking getBooking() {
@@ -917,7 +918,7 @@ public class PaymentPanel extends StackPane {
         HBox.setHgrow(topSpacer, Priority.ALWAYS);
         HBox cardTopRow = new HBox(8.0, cardEditionBadge, topSpacer, cardBrandLogoBox);
         cardTopRow.setAlignment(Pos.CENTER_LEFT);
-        renderCardBrandLogo("VISA", false);
+        applyCardNetworkVisuals(CardNetwork.UNKNOWN, false, false);
 
         // emv gold chip with a hidden 5-click lounge easter egg
         Rectangle chip = new Rectangle(38.0, 26.0);
@@ -1012,7 +1013,16 @@ public class PaymentPanel extends StackPane {
         cardClip.setArcWidth(26.0);
         cardClip.setArcHeight(26.0);
 
-        StackPane cardInner = new StackPane(cardFrontFace, cardBackFace, cardSheenBar);
+        // decorative subtle geometric watermark unique to each card brand
+        cardWatermarkLayer.setMinSize(CARD_W, CARD_H);
+        cardWatermarkLayer.setPrefSize(CARD_W, CARD_H);
+        cardWatermarkLayer.setMaxSize(CARD_W, CARD_H);
+        cardWatermarkLayer.setMouseTransparent(true);
+
+        StackPane frontWithArt = new StackPane(cardFrontFace, cardWatermarkLayer);
+        frontWithArt.visibleProperty().bind(cardFrontFace.visibleProperty());
+
+        StackPane cardInner = new StackPane(frontWithArt, cardBackFace, cardSheenBar);
         cardInner.setClip(cardClip);
         creditCardVisual.getChildren().add(cardInner);
 
@@ -1209,47 +1219,20 @@ public class PaymentPanel extends StackPane {
     }
 
     private void buildCardForm() {
-        // clickable visa and mastercard selector pills that sync with typed card prefix
-        Label visaGraphic = new Label("VISA");
-        visaGraphic.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-font-style: italic; -fx-text-fill: #FFFFFF;");
-        visaBrandBtn.setGraphic(visaGraphic);
-        visaBrandBtn.setMaxWidth(Double.MAX_VALUE);
-        visaBrandBtn.setCursor(Cursor.HAND);
-        visaBrandBtn.setOnAction(e -> selectCardBrand("VISA", true));
-        HBox.setHgrow(visaBrandBtn, Priority.ALWAYS);
-
-        HBox mcGraphic = new HBox(6.0, buildMastercardCircles(6.5), new Label("Mastercard"));
-        mcGraphic.setAlignment(Pos.CENTER);
-        ((Label) mcGraphic.getChildren().get(1)).setStyle(
-                "-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #0F2347;");
-        mastercardBrandBtn.setGraphic(mcGraphic);
-        mastercardBrandBtn.setMaxWidth(Double.MAX_VALUE);
-        mastercardBrandBtn.setCursor(Cursor.HAND);
-        mastercardBrandBtn.setOnAction(e -> selectCardBrand("MASTERCARD", true));
-        HBox.setHgrow(mastercardBrandBtn, Priority.ALWAYS);
-
-        HBox brandPickerRow = new HBox(8.0, visaBrandBtn, mastercardBrandBtn);
-        brandPickerRow.setAlignment(Pos.CENTER_LEFT);
-
         detectedBrandPill.setStyle(
                 "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #475569; "
                         + "-fx-background-color: #EFE8D6; -fx-background-radius: 6; -fx-padding: 2 8 2 8;");
 
-        Label numberLabel = new Label("Card Number");
-        numberLabel.setStyle(FIELD_LABEL_STYLE);
-        Region numSpacer = new Region();
-        HBox.setHgrow(numSpacer, Priority.ALWAYS);
-        HBox numberHeader = new HBox(6.0, numberLabel, numSpacer, detectedBrandPill);
-        numberHeader.setAlignment(Pos.CENTER_LEFT);
+        HBox miniBrandStrip = new HBox(6.0, miniVisaIcon, miniMcIcon, miniAmexIcon, miniDiscoverIcon);
+        miniBrandStrip.setAlignment(Pos.CENTER_LEFT);
+        Region stripSpacer = new Region();
+        HBox.setHgrow(stripSpacer, Priority.ALWAYS);
+        HBox detectedBar = new HBox(8.0, miniBrandStrip, stripSpacer, detectedBrandPill);
+        detectedBar.setAlignment(Pos.CENTER_LEFT);
 
-        cardNumberField.setPromptText("e.g. 4242-4242-4242-4242");
+        cardNumberField.setPromptText("Enter Visa (4...), Mastercard (51-55), Amex (34/37)...");
         cardNumberField.setStyle(INPUT_STYLE);
         cardNumberField.textProperty().addListener((obs, oldVal, newVal) -> updateLiveCardPreview());
-
-        brandMismatchHint.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #B45309;");
-        brandMismatchHint.setWrapText(true);
-        brandMismatchHint.setVisible(false);
-        brandMismatchHint.setManaged(false);
 
         cardExpiryField.setPromptText("MM/YY");
         cardExpiryField.setStyle(INPUT_STYLE);
@@ -1260,20 +1243,18 @@ public class PaymentPanel extends StackPane {
         cardExpiryField.setOnAction(e -> handlePayAction());
 
         Label simulatedNote = new Label(
-                "Validated by Validator.validateCard: checks Luhn checksum and non-expired MM/YY.");
+                "Auto-detects card artwork from prefix · Validated by Validator.validateCard (Luhn + MM/YY).");
         simulatedNote.setStyle("-fx-font-size: 10.5px; -fx-text-fill: #64748B;");
         simulatedNote.setWrapText(true);
 
-        VBox cardNumberBlock = new VBox(4.0, numberHeader, cardNumberField, brandMismatchHint);
-        VBox brandBlock = new VBox(4.0, labeledField("Card Type (Visa / Mastercard)", brandPickerRow));
+        VBox cardNumberBlock = new VBox(5.0, detectedBar, cardNumberField);
 
         cardForm.getChildren().addAll(
-                brandBlock,
-                cardNumberBlock,
+                labeledField("Card Number", cardNumberBlock),
                 labeledField("Expiry Date (MM/YY)", cardExpiryField),
                 simulatedNote);
 
-        applyCardBrandButtonStyles();
+        updateMiniNetworkStrip(CardNetwork.UNKNOWN);
     }
 
     private void buildWalletForm() {
@@ -1571,129 +1552,205 @@ public class PaymentPanel extends StackPane {
         }
     }
 
-    private void selectCardBrand(String brand, boolean userClicked) {
-        this.selectedCardBrand = "MASTERCARD".equalsIgnoreCase(brand) ? "MASTERCARD" : "VISA";
-        applyCardBrandButtonStyles();
-
-        if ("MASTERCARD".equals(selectedCardBrand)) {
-            cardNumberField.setPromptText("e.g. 5555-5555-5555-4444");
-        } else {
-            cardNumberField.setPromptText("e.g. 4242-4242-4242-4242");
-        }
-
-        String raw = cardNumberField.getText();
-        String detected = detectCardNetwork(raw);
-        if (userClicked) {
-            playCardSheen();
-            // if the user already typed digits from another network, warn gently without blocking validator
-            if (!"SKY CARD".equals(detected) && !detected.equals(selectedCardBrand)) {
-                brandMismatchHint.setText("Note: Card number looks like " + detected
-                        + " while " + selectedCardBrand + " is selected.");
-                brandMismatchHint.setVisible(true);
-                brandMismatchHint.setManaged(true);
-            } else {
-                brandMismatchHint.setVisible(false);
-                brandMismatchHint.setManaged(false);
+    private void updateDetectedBrandPill(CardNetwork network) {
+        switch (network) {
+            case VISA -> {
+                detectedBrandPill.setText("Detected: VISA");
+                detectedBrandPill.setStyle(
+                        "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF; "
+                                + "-fx-background-color: #1D4ED8; -fx-background-radius: 6; -fx-padding: 2 8 2 8;");
             }
-            renderCardBrandLogo(selectedCardBrand, true);
-            updateDetectedBrandPill(detected);
+            case MASTERCARD -> {
+                detectedBrandPill.setText("Detected: MASTERCARD");
+                detectedBrandPill.setStyle(
+                        "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FEF3C7; "
+                                + "-fx-background-color: #B91C1C; -fx-background-radius: 6; -fx-padding: 2 8 2 8;");
+            }
+            case AMEX -> {
+                detectedBrandPill.setText("Detected: AMEX");
+                detectedBrandPill.setStyle(
+                        "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF; "
+                                + "-fx-background-color: #0F766E; -fx-background-radius: 6; -fx-padding: 2 8 2 8;");
+            }
+            case DISCOVER -> {
+                detectedBrandPill.setText("Detected: DISCOVER");
+                detectedBrandPill.setStyle(
+                        "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF; "
+                                + "-fx-background-color: #C2410C; -fx-background-radius: 6; -fx-padding: 2 8 2 8;");
+            }
+            default -> {
+                detectedBrandPill.setText("Auto-detecting card...");
+                detectedBrandPill.setStyle(
+                        "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #475569; "
+                                + "-fx-background-color: #EFE8D6; -fx-background-radius: 6; -fx-padding: 2 8 2 8;");
+            }
+        }
+    }
+
+    // highlights whichever card brand matches the typed digits and softly dims the rest
+    private void updateMiniNetworkStrip(CardNetwork active) {
+        boolean anyDetected = active != CardNetwork.UNKNOWN;
+        styleMiniIcon(miniVisaIcon, !anyDetected || active == CardNetwork.VISA, active == CardNetwork.VISA);
+        styleMiniIcon(miniMcIcon, !anyDetected || active == CardNetwork.MASTERCARD, active == CardNetwork.MASTERCARD);
+        styleMiniIcon(miniAmexIcon, !anyDetected || active == CardNetwork.AMEX, active == CardNetwork.AMEX);
+        styleMiniIcon(miniDiscoverIcon, !anyDetected || active == CardNetwork.DISCOVER, active == CardNetwork.DISCOVER);
+    }
+
+    private static void styleMiniIcon(StackPane icon, boolean bright, boolean pop) {
+        icon.setOpacity(bright ? 1.0 : 0.28);
+        ScaleTransition st = new ScaleTransition(Duration.millis(140.0), icon);
+        st.setToX(pop ? 1.12 : 1.0);
+        st.setToY(pop ? 1.12 : 1.0);
+        st.play();
+    }
+
+    // swaps the full card theme, watermark artwork, and vector logo whenever the detected network changes
+    private void applyCardNetworkVisuals(CardNetwork network, boolean goldenOverride, boolean animate) {
+        String faceStyle = goldenOverride ? BLACK_GOLD_CARD_STYLE : switch (network) {
+            case VISA -> VISA_CARD_STYLE;
+            case MASTERCARD -> MASTERCARD_CARD_STYLE;
+            case AMEX -> AMEX_CARD_STYLE;
+            case DISCOVER -> DISCOVER_CARD_STYLE;
+            default -> NAVY_CARD_FACE_STYLE;
+        };
+        cardFrontFace.setStyle(faceStyle);
+        cardBackFace.setStyle(faceStyle);
+
+        if (goldenOverride) {
+            cardEditionBadge.setText("★ CAPTAIN'S BLACK CARD");
         } else {
-            brandMismatchHint.setVisible(false);
-            brandMismatchHint.setManaged(false);
-        }
-    }
-
-    private void applyCardBrandButtonStyles() {
-        boolean isVisa = "VISA".equals(selectedCardBrand);
-        visaBrandBtn.setStyle(isVisa
-                ? "-fx-background-color: #1A1F71; -fx-background-radius: 8; -fx-border-color: #D4AF37; "
-                        + "-fx-border-radius: 8; -fx-border-width: 1.6; -fx-padding: 6 12 6 12;"
-                : "-fx-background-color: #F1F5F9; -fx-background-radius: 8; -fx-border-color: #CBD5E1; "
-                        + "-fx-border-radius: 8; -fx-border-width: 1.0; -fx-padding: 6 12 6 12;");
-        if (visaBrandBtn.getGraphic() instanceof Label lbl) {
-            lbl.setStyle(isVisa
-                    ? "-fx-font-size: 12px; -fx-font-weight: bold; -fx-font-style: italic; -fx-text-fill: #FFFFFF;"
-                    : "-fx-font-size: 12px; -fx-font-weight: bold; -fx-font-style: italic; -fx-text-fill: #334155;");
+            cardEditionBadge.setText(switch (network) {
+                case VISA -> "VISA SKY PREMIER";
+                case MASTERCARD -> "MASTERCARD WORLD";
+                case AMEX -> "CENTURION FLIGHT";
+                case DISCOVER -> "DISCOVER MILES";
+                default -> "AIRLINE PAY";
+            });
         }
 
-        mastercardBrandBtn.setStyle(!isVisa
-                ? "-fx-background-color: #1F1917; -fx-background-radius: 8; -fx-border-color: #F79E1B; "
-                        + "-fx-border-radius: 8; -fx-border-width: 1.6; -fx-padding: 6 12 6 12;"
-                : "-fx-background-color: #F1F5F9; -fx-background-radius: 8; -fx-border-color: #CBD5E1; "
-                        + "-fx-border-radius: 8; -fx-border-width: 1.0; -fx-padding: 6 12 6 12;");
-        if (mastercardBrandBtn.getGraphic() instanceof HBox box && box.getChildren().size() > 1
-                && box.getChildren().get(1) instanceof Label lbl) {
-            lbl.setStyle(!isVisa
-                    ? "-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #F8FAFC;"
-                    : "-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #334155;");
-        }
-    }
-
-    private void updateDetectedBrandPill(String detected) {
-        if ("VISA".equals(detected)) {
-            detectedBrandPill.setText("Detected: VISA");
-            detectedBrandPill.setStyle(
-                    "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF; "
-                            + "-fx-background-color: #1A1F71; -fx-background-radius: 6; -fx-padding: 2 8 2 8;");
-        } else if ("MASTERCARD".equals(detected)) {
-            detectedBrandPill.setText("Detected: MASTERCARD");
-            detectedBrandPill.setStyle(
-                    "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FEF3C7; "
-                            + "-fx-background-color: #B91C1C; -fx-background-radius: 6; -fx-padding: 2 8 2 8;");
-        } else if ("AMEX".equals(detected)) {
-            detectedBrandPill.setText("Detected: AMEX");
-            detectedBrandPill.setStyle(
-                    "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF; "
-                            + "-fx-background-color: #0369A1; -fx-background-radius: 6; -fx-padding: 2 8 2 8;");
-        } else {
-            detectedBrandPill.setText("Selected: " + selectedCardBrand);
-            detectedBrandPill.setStyle(
-                    "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #475569; "
-                            + "-fx-background-color: #EFE8D6; -fx-background-radius: 6; -fx-padding: 2 8 2 8;");
-        }
-    }
-
-    // renders crisp visa italic text or overlapping red/orange mastercard circles on the card preview
-    private void renderCardBrandLogo(String brand, boolean animatePop) {
-        String safeBrand = brand == null ? "SKY CARD" : brand.toUpperCase(Locale.ROOT);
-        if (safeBrand.equals(lastShownCardBrand)) {
+        if (network == displayedCardNetwork && !animate) {
             return;
         }
-        lastShownCardBrand = safeBrand;
+        boolean networkChanged = network != displayedCardNetwork;
+        displayedCardNetwork = network;
+
+        drawCardWatermark(network, goldenOverride);
+        renderCardBrandLogo(network, animate && networkChanged);
+        if (animate && networkChanged && network != CardNetwork.UNKNOWN) {
+            playCardSheen();
+        }
+    }
+
+    private void drawCardWatermark(CardNetwork network, boolean goldenOverride) {
+        cardWatermarkLayer.getChildren().clear();
+        Color tint = goldenOverride
+                ? Color.rgb(250, 204, 21, 0.09)
+                : switch (network) {
+                    case VISA -> Color.rgb(147, 197, 253, 0.12);
+                    case MASTERCARD -> Color.rgb(251, 146, 60, 0.11);
+                    case AMEX -> Color.rgb(203, 213, 225, 0.12);
+                    case DISCOVER -> Color.rgb(253, 186, 116, 0.11);
+                    default -> Color.rgb(212, 175, 55, 0.08);
+                };
+
+        // subtle overlapping aviation arcs/circles that give each card type a distinct bank card backdrop
+        Circle bigRing = new Circle(CARD_W - 36.0, CARD_H - 18.0, 74.0, Color.TRANSPARENT);
+        bigRing.setStroke(tint);
+        bigRing.setStrokeWidth(16.0);
+
+        Circle innerRing = new Circle(CARD_W - 88.0, 22.0, 46.0, tint);
+        cardWatermarkLayer.getChildren().addAll(bigRing, innerRing);
+    }
+
+    // renders crisp vector logos for visa, mastercard, amex, discover, or default sky card
+    private void renderCardBrandLogo(CardNetwork network, boolean animatePop) {
         cardBrandLogoBox.getChildren().clear();
 
-        if ("VISA".equals(safeBrand)) {
-            Label visa = new Label("VISA");
-            visa.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-font-style: italic; "
-                    + "-fx-text-fill: #FFFFFF;");
-            Region underline = new Region();
-            underline.setPrefSize(38.0, 2.5);
-            underline.setMaxSize(38.0, 2.5);
-            underline.setStyle("-fx-background-color: #FACC15; -fx-background-radius: 2;");
-            VBox stack = new VBox(1.0, visa, underline);
-            stack.setAlignment(Pos.CENTER_RIGHT);
-            cardBrandLogoBox.getChildren().add(stack);
-        } else if ("MASTERCARD".equals(safeBrand)) {
-            Label mc = new Label("mastercard");
-            mc.setStyle("-fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: #FDE68A;");
-            VBox stack = new VBox(1.0, buildMastercardCircles(8.5), mc);
-            stack.setAlignment(Pos.CENTER_RIGHT);
-            cardBrandLogoBox.getChildren().add(stack);
-        } else {
-            Label generic = new Label(safeBrand);
-            generic.setStyle("-fx-font-size: 12.5px; -fx-font-weight: bold; -fx-text-fill: #F8FAFC;");
-            cardBrandLogoBox.getChildren().add(generic);
+        switch (network) {
+            case VISA -> {
+                Label visa = new Label("VISA");
+                visa.setStyle("-fx-font-size: 17px; -fx-font-weight: bold; -fx-font-style: italic; "
+                        + "-fx-text-fill: #FFFFFF;");
+                Region underline = new Region();
+                underline.setPrefSize(40.0, 2.6);
+                underline.setMaxSize(40.0, 2.6);
+                underline.setStyle("-fx-background-color: #FACC15; -fx-background-radius: 2;");
+                VBox stack = new VBox(1.0, visa, underline);
+                stack.setAlignment(Pos.CENTER_RIGHT);
+                cardBrandLogoBox.getChildren().add(stack);
+            }
+            case MASTERCARD -> {
+                Label mc = new Label("mastercard");
+                mc.setStyle("-fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: #FDE68A;");
+                VBox stack = new VBox(1.0, buildMastercardCircles(8.5), mc);
+                stack.setAlignment(Pos.CENTER_RIGHT);
+                cardBrandLogoBox.getChildren().add(stack);
+            }
+            case AMEX -> {
+                Label amex = new Label("AMEX");
+                amex.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #F8FAFC; "
+                        + "-fx-border-color: #E2E8F0; -fx-border-width: 1.4; -fx-border-radius: 4; "
+                        + "-fx-padding: 2 7 2 7;");
+                cardBrandLogoBox.getChildren().add(amex);
+            }
+            case DISCOVER -> {
+                Circle sun = new Circle(5.0, Color.web("#FB923C"));
+                Label disc = new Label("DISCOVER");
+                disc.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF;");
+                HBox row = new HBox(4.0, disc, sun);
+                row.setAlignment(Pos.CENTER_RIGHT);
+                cardBrandLogoBox.getChildren().add(row);
+            }
+            default -> {
+                Label generic = new Label("SKY CARD");
+                generic.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #F8FAFC;");
+                cardBrandLogoBox.getChildren().add(generic);
+            }
         }
 
         if (animatePop) {
-            ScaleTransition pop = new ScaleTransition(Duration.millis(170.0), cardBrandLogoBox);
-            pop.setFromX(0.75);
-            pop.setFromY(0.75);
+            ScaleTransition pop = new ScaleTransition(Duration.millis(180.0), cardBrandLogoBox);
+            pop.setFromX(0.72);
+            pop.setFromY(0.72);
             pop.setToX(1.0);
             pop.setToY(1.0);
             pop.setInterpolator(Interpolator.EASE_OUT);
             pop.play();
         }
+    }
+
+    private static StackPane buildMiniNetworkIcon(CardNetwork network) {
+        StackPane pill = new StackPane();
+        pill.setPadding(new Insets(3.0, 7.0, 3.0, 7.0));
+        switch (network) {
+            case VISA -> {
+                pill.setStyle("-fx-background-color: #1D4ED8; -fx-background-radius: 5;");
+                Label l = new Label("VISA");
+                l.setStyle("-fx-font-size: 9.5px; -fx-font-weight: bold; -fx-font-style: italic; -fx-text-fill: #FFFFFF;");
+                pill.getChildren().add(l);
+            }
+            case MASTERCARD -> {
+                pill.setStyle("-fx-background-color: #1F1917; -fx-background-radius: 5;");
+                HBox box = new HBox(3.0, buildMastercardCircles(4.5), new Label("MC"));
+                box.setAlignment(Pos.CENTER);
+                ((Label) box.getChildren().get(1)).setStyle(
+                        "-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #FDE68A;");
+                pill.getChildren().add(box);
+            }
+            case AMEX -> {
+                pill.setStyle("-fx-background-color: #0F766E; -fx-background-radius: 5;");
+                Label l = new Label("AMEX");
+                l.setStyle("-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF;");
+                pill.getChildren().add(l);
+            }
+            default -> {
+                pill.setStyle("-fx-background-color: #C2410C; -fx-background-radius: 5;");
+                Label l = new Label("DISC");
+                l.setStyle("-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF;");
+                pill.getChildren().add(l);
+            }
+        }
+        return pill;
     }
 
     private static Pane buildMastercardCircles(double radius) {
@@ -1713,30 +1770,20 @@ public class PaymentPanel extends StackPane {
         String raw = cardNumberField.getText();
         cardNumberPreview.setText(formatCardPreview(raw));
 
-        String detected = detectCardNetwork(raw);
-        if ("VISA".equals(detected) || "MASTERCARD".equals(detected)) {
-            selectCardBrand(detected, false);
-        } else {
-            brandMismatchHint.setVisible(false);
-            brandMismatchHint.setManaged(false);
-        }
-        updateDetectedBrandPill(detected);
-        renderCardBrandLogo(resolveDisplayedCardBrand(raw, selectedCardBrand), true);
-
+        CardNetwork detected = CardNetwork.detect(raw);
         boolean golden = isGoldenTestCard(raw);
+
+        updateDetectedBrandPill(detected);
+        updateMiniNetworkStrip(detected);
+        applyCardNetworkVisuals(detected, golden, true);
+
         if (golden && !goldenSkinActive) {
             goldenSkinActive = true;
-            cardFrontFace.setStyle(BLACK_GOLD_CARD_STYLE);
-            cardBackFace.setStyle(BLACK_GOLD_CARD_STYLE);
-            cardEditionBadge.setText("★ CAPTAIN'S BLACK CARD");
             playCardSheen();
             spawnGoldSparkles(14);
-            showGoldBanner("★ Captain's Black Card unlocked! (Valid Luhn demo card detected)");
+            showGoldBanner("★ Captain's Black Card unlocked! (Valid Luhn " + detected.getDisplayName() + " demo card)");
         } else if (!golden && goldenSkinActive) {
             goldenSkinActive = false;
-            cardFrontFace.setStyle(NAVY_CARD_FACE_STYLE);
-            cardBackFace.setStyle(NAVY_CARD_FACE_STYLE);
-            cardEditionBadge.setText("AIRLINE PAY");
         }
     }
 
@@ -2282,15 +2329,19 @@ public class PaymentPanel extends StackPane {
         }
     }
 
-    // easter egg 5: ctrl+shift+t auto fills a valid demo visa or mastercard matching the selected option
+    // easter egg 5: ctrl+shift+t cycles through valid Luhn demo cards for visa, mastercard, amex, and discover
     private void triggerDemoCardShortcut() {
         selectMethod(METHOD_CARD);
+        String[] demoCards = {
+                "4242-4242-4242-4242",
+                "5555-5555-5555-4444",
+                "3782-822463-10005",
+                "6011-1111-1111-1117"
+        };
         String validExpiry = YearMonth.now().plusYears(2).format(DateTimeFormatter.ofPattern("MM/yy"));
-        String demoNumber = "MASTERCARD".equals(selectedCardBrand)
-                ? "5555-5555-5555-4444"
-                : "4242-4242-4242-4242";
-        cardNumberField.setText(demoNumber);
+        cardNumberField.setText(demoCards[demoCycleIndex % demoCards.length]);
         cardExpiryField.setText(validExpiry);
+        demoCycleIndex = (demoCycleIndex + 1) % demoCards.length;
     }
 
     private void spawnGoldSparkles(int count) {

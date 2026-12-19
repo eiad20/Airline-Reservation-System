@@ -38,6 +38,10 @@ public class CreditCardPayment extends Payment {
         return expiry;
     }
 
+    public CardNetwork getCardNetwork() {
+        return CardNetwork.detect(cardNumber);
+    }
+
     // masks everything except the last 4 digits so invoices and ui dont print the full number
     public String getMaskedCardNumber() {
         if (cardNumber == null) {
@@ -78,6 +82,8 @@ public class CreditCardPayment extends Payment {
 
     @Override
     public String toString() {
-        return super.toString() + " | Card: " + getMaskedCardNumber();
+        CardNetwork network = getCardNetwork();
+        String brandPrefix = network == CardNetwork.UNKNOWN ? "" : network.getDisplayName() + " ";
+        return super.toString() + " | Card: " + brandPrefix + getMaskedCardNumber();
     }
 }
