@@ -5,6 +5,9 @@ target/
 build/
 *.class
 
+# Local contract stubs (excluded so only Module 4 code is pushed)
+stubs/
+
 # IDE files
 .idea/
 *.iml
