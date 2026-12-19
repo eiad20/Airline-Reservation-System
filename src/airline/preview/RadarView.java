@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import javafx.animation.Animation;
@@ -17,13 +18,16 @@ import javafx.animation.Timeline;
 import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
@@ -62,6 +66,12 @@ public class RadarView extends StackPane {
             "-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #F8FAFC;";
     private static final String HUD_LEGEND_STYLE =
             "-fx-font-size: 10.5px; -fx-text-fill: #CBD5E1;";
+    private static final String FILTER_PILL_IDLE =
+            "-fx-background-color: rgba(30, 41, 59, 0.85); -fx-text-fill: #CBD5E1; "
+                    + "-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 3 8 3 8;";
+    private static final String FILTER_PILL_ACTIVE =
+            "-fx-background-color: #FACC15; -fx-text-fill: #0B1626; "
+                    + "-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 3 8 3 8;";
 
     private final FlightManager flightManager;
     private final Pane mapLayer = new Pane();
@@ -70,6 +80,8 @@ public class RadarView extends StackPane {
     private final Rectangle markerClip = new Rectangle();
     private final RadarDetailsPanel detailsPanel = new RadarDetailsPanel();
     private final Label hudCountLabel = new Label("Live Radar");
+    private final TextField searchField = new TextField();
+    private final Map<String, Label> filterPills = new LinkedHashMap<>();
     private final List<TrackedFlight> trackedFlights = new ArrayList<>();
     private final List<String> unresolvedFlightIds = new ArrayList<>();
     private final Map<String, Airport> activeAirports = new LinkedHashMap<>();
@@ -80,8 +92,10 @@ public class RadarView extends StackPane {
     private boolean usingFallbackMap;
     private Flight selectedFlight;
     private Flight hoveredFlight;
+    private String activeFilterMode = "ALL";
     private int lastInAirCount = -1;
     private int lastInactiveCount = -1;
+    private double pulsePhase = 0.0;
 
     private static final class TrackedFlight {
         final Flight flight;
@@ -120,10 +134,14 @@ public class RadarView extends StackPane {
         StackPane.setAlignment(hudCard, Pos.BOTTOM_LEFT);
         StackPane.setMargin(hudCard, new Insets(HUD_MARGIN));
 
+        HBox filterBar = buildFilterBar();
+        StackPane.setAlignment(filterBar, Pos.TOP_LEFT);
+        StackPane.setMargin(filterBar, new Insets(HUD_MARGIN));
+
         StackPane.setAlignment(detailsPanel, Pos.CENTER_RIGHT);
         StackPane.setMargin(detailsPanel, new Insets(DETAILS_MARGIN));
 
-        getChildren().addAll(mapLayer, routeCanvas, markerLayer, hudCard, detailsPanel);
+        getChildren().addAll(mapLayer, routeCanvas, markerLayer, filterBar, hudCard, detailsPanel);
 
         setOnMouseClicked(e -> clearSelection());
 
@@ -272,6 +290,82 @@ public class RadarView extends StackPane {
         return item;
     }
 
+    private HBox buildFilterBar() {
+        searchField.setPromptText("Filter flight, route, airline...");
+        searchField.setPrefWidth(185.0);
+        searchField.setStyle(
+                "-fx-background-color: rgba(15, 23, 42, 0.90); -fx-text-fill: #F8FAFC; "
+                        + "-fx-prompt-text-fill: #94A3B8; -fx-font-size: 11.5px; "
+                        + "-fx-background-radius: 6; -fx-border-color: rgba(148, 163, 184, 0.35); "
+                        + "-fx-border-radius: 6; -fx-padding: 4 8 4 8;");
+
+        HBox pills = new HBox(
+                5.0,
+                createFilterPill("All", "ALL"),
+                createFilterPill("In Air", "IN_AIR"),
+                createFilterPill("Intl", "INTERNATIONAL"),
+                createFilterPill("Domestic", "DOMESTIC"),
+                createFilterPill("Charter", "CHARTER"));
+        pills.setAlignment(Pos.CENTER_LEFT);
+        updateFilterPillStyles();
+
+        HBox bar = new HBox(8.0, searchField, pills);
+        bar.setAlignment(Pos.CENTER_LEFT);
+        bar.setStyle(HUD_STYLE);
+        bar.setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
+        bar.addEventHandler(MouseEvent.MOUSE_CLICKED, MouseEvent::consume);
+        return bar;
+    }
+
+    private Label createFilterPill(String labelText, String mode) {
+        Label pill = new Label(labelText);
+        pill.setCursor(Cursor.HAND);
+        pill.setOnMouseClicked(e -> {
+            e.consume();
+            activeFilterMode = mode;
+            updateFilterPillStyles();
+        });
+        filterPills.put(mode, pill);
+        return pill;
+    }
+
+    private void updateFilterPillStyles() {
+        for (Map.Entry<String, Label> entry : filterPills.entrySet()) {
+            entry.getValue().setStyle(
+                    entry.getKey().equals(activeFilterMode) ? FILTER_PILL_ACTIVE : FILTER_PILL_IDLE);
+        }
+    }
+
+    private boolean matchesFilter(TrackedFlight tf) {
+        if ("IN_AIR".equals(activeFilterMode) && !tf.inFlight) {
+            return false;
+        }
+        if ("INTERNATIONAL".equals(activeFilterMode)
+                || "DOMESTIC".equals(activeFilterMode)
+                || "CHARTER".equals(activeFilterMode)) {
+            String type = tf.flight.getFlightType() == null ? "" : tf.flight.getFlightType().trim().toUpperCase(Locale.ROOT);
+            if (!activeFilterMode.equals(type)) {
+                return false;
+            }
+        }
+        String query = searchField.getText();
+        if (query == null || query.isBlank()) {
+            return true;
+        }
+        String needle = query.trim().toLowerCase(Locale.ROOT);
+        String airlineName = tf.flight.getAirline() == null ? "" : tf.flight.getAirline().getName();
+        return containsCI(tf.flight.getFlightId(), needle)
+                || containsCI(tf.flight.getOrigin(), needle)
+                || containsCI(tf.flight.getDestination(), needle)
+                || containsCI(tf.origin.getCity(), needle)
+                || containsCI(tf.destination.getCity(), needle)
+                || containsCI(airlineName, needle);
+    }
+
+    private static boolean containsCI(String value, String needle) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(needle);
+    }
+
     private void initMapLayer() {
         URL resource = getClass().getResource(MAP_RESOURCE);
         Image loadedImage = null;
@@ -361,6 +455,7 @@ public class RadarView extends StackPane {
         }
 
         LocalDateTime now = LocalDateTime.now();
+        pulsePhase = (pulsePhase + 0.03) % 1.0;
         int inAir = 0;
         int inactive = 0;
 
@@ -401,6 +496,12 @@ public class RadarView extends StackPane {
                 inactive++;
             }
 
+            boolean visible = matchesFilter(tf);
+            tf.marker.setVisible(visible);
+            if (!visible) {
+                continue;
+            }
+
             tf.marker.moveTo(xFor(lon, w), yFor(lat, h));
 
             double dx = (destLon - originLon) / 360.0 * w;
@@ -427,6 +528,9 @@ public class RadarView extends StackPane {
 
         // Draw flight routes (origin -> current solid, current -> destination dashed)
         for (TrackedFlight tf : trackedFlights) {
+            if (!tf.marker.isVisible()) {
+                continue;
+            }
             boolean isFocused = hasFocus && tf.flight.equals(focus);
             Color base = tf.marker.getAccentColor();
 
@@ -446,6 +550,17 @@ public class RadarView extends StackPane {
             gc.setLineWidth(remainWidth);
             strokeWrappedSegment(gc, tf.currentLon, tf.currentLat,
                     tf.destination.getLongitude(), tf.destination.getLatitude(), w, h);
+
+            if (selectedFlight != null && tf.flight.equals(selectedFlight)) {
+                double px = xFor(tf.currentLon, w);
+                double py = yFor(tf.currentLat, h);
+                double pulseR = 12.0 + pulsePhase * 16.0;
+                double pulseAlpha = (1.0 - pulsePhase) * 0.65;
+                gc.setLineDashes(null);
+                gc.setStroke(base.deriveColor(0, 1, 1, pulseAlpha));
+                gc.setLineWidth(1.6);
+                gc.strokeOval(px - pulseR, py - pulseR, pulseR * 2.0, pulseR * 2.0);
+            }
         }
 
         gc.setLineDashes(null);

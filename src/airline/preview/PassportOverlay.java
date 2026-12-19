@@ -1,6 +1,9 @@
 package airline.preview;
 
+import airline.users.Discountable;
+import airline.users.FrequentFlyer;
 import airline.users.Passenger;
+import airline.users.VIPPassenger;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -475,7 +478,7 @@ public class PassportOverlay extends StackPane {
                 goldRule(),
                 infoPair("EMAIL", passenger == null ? "-" : safe(passenger.getEmail())),
                 infoPair("PHONE", passenger == null ? "-" : safe(passenger.getPhone())),
-                infoPair("ROLE", passenger == null ? "-" : safe(passenger.getRole()))
+                infoPair("PASSENGER ID", passenger == null ? "-" : safe(passenger.getId()))
         );
 
         page.getChildren().addAll(countryBanner, pageTitle, goldRule(), topBio, goldRule(), fields);
@@ -490,7 +493,7 @@ public class PassportOverlay extends StackPane {
         page.setPadding(new Insets(22.0, 22.0, 12.0, 22.0));
         page.setStyle(PAGE_BG_STYLE);
 
-        Label heading = new Label("Passenger Details");
+        Label heading = new Label("Account & Travel Summary");
         heading.setStyle(HEADER_STYLE);
 
         if (passenger == null) {
@@ -508,7 +511,7 @@ public class PassportOverlay extends StackPane {
         List<String> bookings = passenger.getBookingIds();
         int totalBookings = bookings == null ? 0 : bookings.size();
 
-        VBox recentBookingsBox = new VBox(3.0);
+        VBox recentBookingsBox = new VBox(4.0);
         if (bookings == null || bookings.isEmpty()) {
             Label none = new Label("-");
             none.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 11.5px; -fx-text-fill: #475569;");
@@ -525,27 +528,30 @@ public class PassportOverlay extends StackPane {
         Label bookingsNote = new Label("Full history is available in My Bookings.");
         bookingsNote.setStyle("-fx-font-size: 10px; -fx-font-style: italic; -fx-text-fill: #64748B;");
 
-        VBox compactMeta = new VBox(
-                6.0,
-                compactRow("Passport", safe(passenger.getPassport())),
-                compactRow("Nationality", safe(passenger.getNationality())),
-                compactRow("Email", safe(passenger.getEmail())),
-                compactRow("Phone", safe(passenger.getPhone()))
-        );
+        String discountText = (passenger instanceof Discountable d)
+                ? String.format(Locale.ROOT, "%.0f%% off fares", d.getDiscountRate() * 100.0)
+                : "Standard fare";
+        VBox perksBox = new VBox(6.0, compactRow("Tier Discount", discountText));
+        if (passenger instanceof VIPPassenger vip) {
+            perksBox.getChildren().add(compactRow("Extra Baggage", vip.getExtraBaggage() + " kg"));
+        } else if (passenger instanceof FrequentFlyer ff) {
+            perksBox.getChildren().add(compactRow("Reward Miles", ff.getMiles() + " miles"));
+        }
 
         page.getChildren().addAll(
                 heading,
                 goldRule(),
                 infoPair("WALLET BALANCE", walletText),
-                new HBox(24.0,
-                        infoPair("ROLE", safe(passenger.getRole())),
-                        infoPair("BOOKINGS", String.valueOf(totalBookings))),
+                new HBox(28.0,
+                        infoPair("MEMBERSHIP", safe(passenger.getRole())),
+                        infoPair("TOTAL BOOKINGS", String.valueOf(totalBookings))),
+                goldRule(),
+                fieldLabel("TIER PERKS"),
+                perksBox,
                 goldRule(),
                 fieldLabel("RECENT BOOKING IDS (UP TO 5)"),
                 recentBookingsBox,
-                bookingsNote,
-                goldRule(),
-                compactMeta
+                bookingsNote
         );
         return page;
     }

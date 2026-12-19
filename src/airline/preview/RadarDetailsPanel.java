@@ -11,6 +11,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -43,6 +44,8 @@ public class RadarDetailsPanel extends VBox {
     private final Label flightIdLabel = new Label("-");
     private final Label flightTypeLabel = new Label("-");
     private final Label routeLabel = new Label("-");
+    private final Label progressLabel = new Label("-");
+    private final ProgressBar progressBar = new ProgressBar(0.0);
     private final Label airlineLabel = new Label("-");
     private final Label aircraftLabel = new Label("-");
     private final Label departureLabel = new Label("-");
@@ -85,9 +88,16 @@ public class RadarDetailsPanel extends VBox {
         divider.setPrefHeight(1);
         divider.setStyle("-fx-background-color: #E2E8F0;");
 
+        progressLabel.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #0284C7;");
+        progressBar.setMaxWidth(Double.MAX_VALUE);
+        progressBar.setPrefHeight(8.0);
+        progressBar.setStyle("-fx-accent: #0F2347;");
+        VBox progressBox = new VBox(4.0, progressLabel, progressBar);
+
         getChildren().addAll(
                 header,
                 routeLabel,
+                progressBox,
                 divider,
                 row("Airline", airlineLabel),
                 row("Aircraft", aircraftLabel),
@@ -129,6 +139,7 @@ public class RadarDetailsPanel extends VBox {
         departureLabel.setText(dep == null ? "-" : dep.format(TIME_FMT));
         arrivalLabel.setText(arr == null ? "-" : arr.format(TIME_FMT));
         durationLabel.setText(formatDuration(dep, arr));
+        updateProgress(dep, arr);
 
         basePriceLabel.setText(formatMoney(flight.getBasePrice()));
         finalPriceLabel.setText(formatMoney(flight.calculatePrice()));
@@ -174,5 +185,30 @@ public class RadarDetailsPanel extends VBox {
     private static String formatMoney(double amount) {
         double rounded = Math.round(amount * 100.0) / 100.0;
         return String.format(Locale.ROOT, "$%.2f", rounded);
+    }
+
+    private void updateProgress(LocalDateTime dep, LocalDateTime arr) {
+        if (dep == null || arr == null || !arr.isAfter(dep)) {
+            progressBar.setProgress(0.0);
+            progressLabel.setText("-");
+            return;
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (now.isBefore(dep)) {
+            progressBar.setProgress(0.0);
+            progressLabel.setText("Scheduled · Departs in " + formatDuration(now, dep));
+            progressLabel.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748B;");
+        } else if (!now.isBefore(arr)) {
+            progressBar.setProgress(1.0);
+            progressLabel.setText("Landed · Arrived " + formatDuration(arr, now) + " ago");
+            progressLabel.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #16A34A;");
+        } else {
+            long total = Duration.between(dep, arr).toMillis();
+            double frac = Math.max(0.0, Math.min(1.0, (double) Duration.between(dep, now).toMillis() / total));
+            int pct = (int) Math.round(frac * 100.0);
+            progressBar.setProgress(frac);
+            progressLabel.setText("In Air · " + pct + "% · " + formatDuration(now, arr) + " left");
+            progressLabel.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #0284C7;");
+        }
     }
 }
