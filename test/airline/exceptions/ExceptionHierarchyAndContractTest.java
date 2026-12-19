@@ -1,8 +1,11 @@
 package airline.exceptions;
 
 import airline.booking.Booking;
+import airline.booking.BookingManager;
 import airline.booking.BookingStatus;
 import airline.booking.EconomySeat;
+import airline.booking.Seat;
+import airline.booking.SeatMap;
 import airline.flights.Aircraft;
 import airline.flights.Airline;
 import airline.flights.DomesticFlight;
@@ -113,25 +116,46 @@ class ExceptionHierarchyAndContractTest {
         assertEquals(100.0, lowFunds.getAmount(), 0.0001);
     }
 
-    // verifies module 3 seat and booking exceptions carry their ids and extend AirlineException
+    // verifies real module 3 BookingManager and SeatMap throw the expected checked exceptions
     @Test
-    void module3_bookingAndSeatExceptions_followContract() {
-        SeatNotAvailableException seatEx = new SeatNotAvailableException("12A");
-        assertEquals("12A", seatEx.getSeatNumber());
-        assertTrue(seatEx instanceof AirlineException);
+    void module3_bookingAndSeatExceptions_followContract() throws Exception {
+        FlightManager flightManager = new FlightManager();
+        Flight flight = new DomesticFlight(
+                "FL-1088", "CAI", "SSH",
+                LocalDateTime.now().plusDays(3), LocalDateTime.now().plusDays(3).plusHours(2),
+                200.0, new Aircraft("Airbus A320", 180, 6), new Airline("EgyptAir", "MS"));
+        flightManager.addFlight(flight);
 
-        SeatNotAvailableException unknownSeatEx = new SeatNotAvailableException("99Z", "Unknown seat number: 99Z");
-        assertEquals("99Z", unknownSeatEx.getSeatNumber());
-        assertEquals("Unknown seat number: 99Z", unknownSeatEx.getMessage());
+        BookingManager bookingManager = new BookingManager(flightManager);
+        Passenger passenger = new RegularPassenger(
+                "PS-2088", "Mona", "mona@airline.com", "+201012345678",
+                Person.hashPassword("secret123"), "EG112233", "Egyptian", 500.0);
 
-        BookingNotFoundException bookingEx = new BookingNotFoundException("BK-4001");
-        assertEquals("BK-4001", bookingEx.getBookingId());
-        assertTrue(bookingEx instanceof AirlineException);
+        // missing flight throws FlightNotFoundException
+        FlightNotFoundException missingFlight = assertThrows(
+                FlightNotFoundException.class, () -> bookingManager.getSeatMap("FL-9999"));
+        assertEquals("FL-9999", missingFlight.getFlightId());
 
-        BookingNotFoundException unconfirmedTicketEx = new BookingNotFoundException(
-                "BK-4002", "Booking is not confirmed: BK-4002");
-        assertEquals("BK-4002", unconfirmedTicketEx.getBookingId());
-        assertEquals("Booking is not confirmed: BK-4002", unconfirmedTicketEx.getMessage());
+        // unknown seat and double-booked seat both throw SeatNotAvailableException
+        SeatMap map = bookingManager.getSeatMap("FL-1088");
+        SeatNotAvailableException unknownSeat = assertThrows(
+                SeatNotAvailableException.class, () -> map.getSeat("99Z"));
+        assertEquals("99Z", unknownSeat.getSeatNumber());
+
+        Seat seat10A = map.getSeat("10A");
+        Booking pending = bookingManager.createBooking(passenger, flight, seat10A);
+        SeatNotAvailableException takenSeat = assertThrows(
+                SeatNotAvailableException.class, () -> bookingManager.createBooking(passenger, flight, seat10A));
+        assertEquals("10A", takenSeat.getSeatNumber());
+
+        // unknown booking id and getTicket on a PENDING booking both throw BookingNotFoundException
+        BookingNotFoundException missingBooking = assertThrows(
+                BookingNotFoundException.class, () -> bookingManager.findBookingById("BK-9999"));
+        assertEquals("BK-9999", missingBooking.getBookingId());
+
+        BookingNotFoundException unconfirmedTicket = assertThrows(
+                BookingNotFoundException.class, () -> bookingManager.getTicket(pending.getBookingId()));
+        assertEquals(pending.getBookingId(), unconfirmedTicket.getBookingId());
     }
 
     // verifies module 4 payment validation conversion, wallet propagation, refund missing error, and single catch pattern
