@@ -139,4 +139,16 @@ class PaymentPanelTest {
         assertFalse(PaymentPanel.isGoldenTestCard("4111111111111111"));
         assertFalse(PaymentPanel.isGoldenTestCard(null));
     }
+
+    @Test
+    void checkoutStages_increaseProgressMonotonicallyFromZeroToOne() {
+        PaymentPanel.CheckoutStage[] stages = PaymentPanel.CheckoutStage.values();
+        assertEquals(4, stages.length);
+        assertEquals(0.0, stages[0].getProgress(), 0.0001);
+        assertEquals(1.0, stages[stages.length - 1].getProgress(), 0.0001);
+        for (int i = 1; i < stages.length; i++) {
+            assertTrue(stages[i].getProgress() > stages[i - 1].getProgress());
+            assertEquals(i, stages[i].getIndex());
+        }
+    }
 }
