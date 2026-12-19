@@ -125,8 +125,9 @@ public abstract class Payment implements Payable {
         return roundedRefund;
     }
 
+    // delegates rounding to PricingService so all money math stays in one place
     protected static double roundMoney(double value) {
-        return Math.round(value * 100.0) / 100.0;
+        return PricingService.round2(value);
     }
 
     private static void validateNonNegativeAmount(double value) {
