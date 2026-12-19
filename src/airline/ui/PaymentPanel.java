@@ -69,9 +69,9 @@ public class PaymentPanel extends StackPane {
     public static final String METHOD_WALLET = "WALLET";
     public static final String METHOD_CASH = "CASH";
 
-    private static final double PANEL_MAX_WIDTH = 940.0;
-    private static final double CARD_W = 326.0;
-    private static final double CARD_H = 194.0;
+    private static final double PANEL_MAX_WIDTH = 860.0;
+    private static final double CARD_W = 296.0;
+    private static final double CARD_H = 172.0;
     private static final double BACKDROP_OPACITY = 0.58;
 
     private static final Color PANEL_SHADOW = Color.rgb(15, 23, 42, 0.30);
@@ -232,21 +232,30 @@ public class PaymentPanel extends StackPane {
         this.paymentManager = paymentManager;
 
         setStyle(ROOT_STYLE);
-        setPadding(new Insets(22.0));
+        setPadding(Insets.EMPTY);
+        setMinSize(0.0, 0.0);
 
         buildMainCard();
         buildInvoiceOverlay();
 
         effectsLayer.setMouseTransparent(true);
         effectsLayer.setPickOnBounds(false);
+        effectsLayer.setMinSize(0.0, 0.0);
+        effectsLayer.setPrefSize(0.0, 0.0);
 
-        ScrollPane scroll = new ScrollPane(mainCard);
+        // wrapper centers the card and holds its drop shadow so ScrollPane never clips or pushes the card off screen
+        StackPane scrollContent = new StackPane(mainCard);
+        scrollContent.setAlignment(Pos.TOP_CENTER);
+        scrollContent.setPadding(new Insets(14.0, 18.0, 18.0, 18.0));
+
+        ScrollPane scroll = new ScrollPane(scrollContent);
+        scroll.setMinSize(0.0, 0.0);
         scroll.setFitToWidth(true);
         scroll.setFitToHeight(false);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         scroll.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
-        scroll.setMaxWidth(PANEL_MAX_WIDTH + 24.0);
 
-        StackPane.setAlignment(scroll, Pos.CENTER);
         getChildren().addAll(scroll, effectsLayer, invoiceModalHost);
 
         // esc closes invoice overlay, ctrl+shift+t fills a valid demo card as a handy presentation shortcut
@@ -424,10 +433,12 @@ public class PaymentPanel extends StackPane {
     }
 
     private void buildMainCard() {
+        mainCard.setMinWidth(0.0);
+        mainCard.setPrefWidth(Region.USE_COMPUTED_SIZE);
         mainCard.setMaxWidth(PANEL_MAX_WIDTH);
-        mainCard.setPrefWidth(PANEL_MAX_WIDTH);
+        mainCard.setMaxHeight(USE_PREF_SIZE);
         mainCard.setStyle(MAIN_CARD_STYLE);
-        mainCard.setEffect(new DropShadow(26.0, 0.0, 10.0, PANEL_SHADOW));
+        mainCard.setEffect(new DropShadow(18.0, 0.0, 6.0, PANEL_SHADOW));
 
         StackPane header = buildHeaderBar();
 
@@ -440,23 +451,25 @@ public class PaymentPanel extends StackPane {
         HBox.setHgrow(leftColumn, Priority.ALWAYS);
         HBox.setHgrow(rightColumn, Priority.ALWAYS);
 
-        HBox columns = new HBox(22.0, leftColumn, rightColumn);
+        HBox columns = new HBox(18.0, leftColumn, rightColumn);
         columns.setAlignment(Pos.TOP_CENTER);
 
-        VBox body = new VBox(14.0, statusBanner, columns);
-        body.setPadding(new Insets(20.0, 24.0, 22.0, 24.0));
+        VBox body = new VBox(12.0, statusBanner, columns);
+        body.setPadding(new Insets(16.0, 18.0, 18.0, 18.0));
 
         mainCard.getChildren().addAll(header, body);
     }
 
     private StackPane buildHeaderBar() {
         StackPane headerStack = new StackPane();
-        headerStack.setMinHeight(58.0);
-        headerStack.setPrefHeight(58.0);
+        headerStack.setMinHeight(56.0);
+        headerStack.setPrefHeight(56.0);
+        headerStack.setMaxHeight(56.0);
         headerStack.setStyle("-fx-background-color: #0F2347; -fx-background-radius: 12 12 0 0;");
 
-        Rectangle clip = new Rectangle(PANEL_MAX_WIDTH, 58.0);
+        Rectangle clip = new Rectangle();
         clip.widthProperty().bind(headerStack.widthProperty());
+        clip.heightProperty().bind(headerStack.heightProperty());
         clip.setArcWidth(14.0);
         clip.setArcHeight(14.0);
         headerStack.setClip(clip);
@@ -466,9 +479,12 @@ public class PaymentPanel extends StackPane {
                 new Stop(0.0, Color.rgb(212, 175, 55, 0.0)),
                 new Stop(0.5, Color.rgb(250, 204, 21, 0.36)),
                 new Stop(1.0, Color.rgb(212, 175, 55, 0.0))));
+        // keep shimmer unmanaged so translating it across never pushes layout bounds
+        headerShimmer.setManaged(false);
+        headerShimmer.setLayoutY(0.0);
+        headerShimmer.heightProperty().bind(headerStack.heightProperty());
         headerShimmer.setMouseTransparent(true);
         headerShimmer.setVisible(false);
-        StackPane.setAlignment(headerShimmer, Pos.CENTER_LEFT);
 
         // easter egg: clicking the plane emblem 3 times triggers a golden flyby across the panel
         planeEmblem.setStyle("-fx-font-size: 18px; -fx-text-fill: #D4AF37;");
@@ -476,13 +492,17 @@ public class PaymentPanel extends StackPane {
         planeEmblem.setOnMouseClicked(e -> handlePlaneEasterEggClick());
 
         Label title = new Label("EXPRESS CHECKOUT");
-        title.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #D4AF37;");
+        title.setStyle("-fx-font-size: 13.5px; -fx-font-weight: bold; -fx-text-fill: #D4AF37;");
 
         Label subtitle = new Label("Secure Payment & Instant Invoice");
-        subtitle.setStyle("-fx-font-size: 11px; -fx-text-fill: #CBD5E1;");
+        subtitle.setStyle("-fx-font-size: 10.5px; -fx-text-fill: #CBD5E1;");
+
+        VBox titleBox = new VBox(1.0, title, subtitle);
+        titleBox.setAlignment(Pos.CENTER_LEFT);
+        titleBox.setMaxHeight(USE_PREF_SIZE);
 
         headerBookingBadge.setStyle(
-                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11.5px; -fx-font-weight: bold; "
+                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-font-weight: bold; "
                         + "-fx-text-fill: #0F2347; -fx-background-color: #E6C766; "
                         + "-fx-background-radius: 6; -fx-padding: 3 9 3 9;");
 
@@ -498,24 +518,24 @@ public class PaymentPanel extends StackPane {
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox row = new HBox(10.0, planeEmblem, new VBox(1.0, title, subtitle), spacer, headerBookingBadge, backBtn);
+        HBox row = new HBox(10.0, planeEmblem, titleBox, spacer, headerBookingBadge, backBtn);
         row.setAlignment(Pos.CENTER_LEFT);
-        row.setPadding(new Insets(0.0, 20.0, 0.0, 20.0));
+        row.setPadding(new Insets(0.0, 18.0, 0.0, 18.0));
 
         headerStack.getChildren().addAll(headerShimmer, row);
         return headerStack;
     }
 
     private VBox buildLeftSummaryColumn() {
-        VBox col = new VBox(14.0);
-        col.setMinWidth(350.0);
-        col.setPrefWidth(390.0);
+        VBox col = new VBox(12.0);
+        col.setMinWidth(0.0);
+        col.setPrefWidth(340.0);
 
         buildCreditCardPreview();
         buildWalletPreview();
         buildCashPreview();
 
-        previewHost.setMinHeight(CARD_H + 12.0);
+        previewHost.setMinHeight(CARD_H + 8.0);
         previewHost.setAlignment(Pos.CENTER);
         previewHost.getChildren().addAll(creditCardVisual, walletPreviewCard, cashPreviewCard);
 
@@ -553,8 +573,8 @@ public class PaymentPanel extends StackPane {
         HBox routeHeader = new HBox(8.0, routeLabel, topSpacer, passengerTierBadge);
         routeHeader.setAlignment(Pos.CENTER_LEFT);
 
-        Line dash1 = dashedDivider(330.0);
-        Line dash2 = dashedDivider(330.0);
+        Region dash1 = dashedDivider();
+        Region dash2 = dashedDivider();
 
         discountValue.setStyle("-fx-font-size: 12.5px; -fx-font-weight: bold; -fx-text-fill: #166534;");
         totalValue.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 20px; "
@@ -626,7 +646,7 @@ public class PaymentPanel extends StackPane {
         chipRow.setAlignment(Pos.CENTER_LEFT);
 
         cardNumberPreview.setStyle(
-                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 17px; "
+                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 15px; "
                         + "-fx-font-weight: bold; -fx-text-fill: #F8FAFC;");
 
         Label holderCap = new Label("CARDHOLDER");
@@ -685,9 +705,10 @@ public class PaymentPanel extends StackPane {
                 new Stop(0.0, Color.rgb(255, 255, 255, 0.0)),
                 new Stop(0.5, Color.rgb(250, 204, 21, 0.35)),
                 new Stop(1.0, Color.rgb(255, 255, 255, 0.0))));
+        cardSheenBar.setManaged(false);
+        cardSheenBar.setLayoutY(0.0);
         cardSheenBar.setMouseTransparent(true);
         cardSheenBar.setVisible(false);
-        StackPane.setAlignment(cardSheenBar, Pos.CENTER_LEFT);
 
         Rectangle cardClip = new Rectangle(CARD_W, CARD_H);
         cardClip.setArcWidth(26.0);
@@ -747,7 +768,7 @@ public class PaymentPanel extends StackPane {
         cashAmountLabel.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 24px; "
                 + "-fx-font-weight: bold; -fx-text-fill: #0F2347;");
 
-        Line perf = dashedDivider(CARD_W - 36.0);
+        Region perf = dashedDivider();
         Label note = new Label("Settles instantly at the airport ticket desk with zero card fees.");
         note.setStyle("-fx-font-size: 11px; -fx-text-fill: #475569;");
         note.setWrapText(true);
@@ -758,9 +779,9 @@ public class PaymentPanel extends StackPane {
     }
 
     private VBox buildRightCheckoutColumn() {
-        VBox col = new VBox(14.0);
-        col.setMinWidth(350.0);
-        col.setPrefWidth(420.0);
+        VBox col = new VBox(12.0);
+        col.setMinWidth(0.0);
+        col.setPrefWidth(340.0);
 
         Label chooseLabel = new Label("SELECT PAYMENT METHOD");
         chooseLabel.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #9A7B2C;");
@@ -874,28 +895,34 @@ public class PaymentPanel extends StackPane {
     }
 
     private void buildInvoiceOverlay() {
+        // unmanaged so binding to parent width/height never locks PaymentPanel from shrinking on resize
+        modalBackdrop.setManaged(false);
         modalBackdrop.widthProperty().bind(widthProperty());
         modalBackdrop.heightProperty().bind(heightProperty());
         modalBackdrop.setFill(Color.BLACK);
         modalBackdrop.setOpacity(0.0);
         modalBackdrop.setOnMouseClicked(e -> closeInvoiceOverlay());
 
-        invoiceModalCard.setMinWidth(480.0);
-        invoiceModalCard.setPrefWidth(500.0);
-        invoiceModalCard.setMaxWidth(500.0);
+        invoiceModalHost.setMinSize(0.0, 0.0);
+
+        invoiceModalCard.setMinWidth(360.0);
+        invoiceModalCard.setPrefWidth(480.0);
+        invoiceModalCard.setMaxWidth(480.0);
         invoiceModalCard.setMaxHeight(USE_PREF_SIZE);
         invoiceModalCard.setStyle(
                 "-fx-background-color: #FDF9F0; -fx-background-radius: 14; "
                         + "-fx-border-color: #D4AF37; -fx-border-radius: 14; -fx-border-width: 1.8;");
-        invoiceModalCard.setEffect(new DropShadow(28.0, 0.0, 12.0, MODAL_SHADOW));
+        invoiceModalCard.setEffect(new DropShadow(24.0, 0.0, 10.0, MODAL_SHADOW));
         invoiceModalCard.addEventHandler(MouseEvent.MOUSE_CLICKED, MouseEvent::consume);
 
         StackPane modalHeader = new StackPane();
-        modalHeader.setMinHeight(52.0);
-        modalHeader.setPrefHeight(52.0);
+        modalHeader.setMinHeight(48.0);
+        modalHeader.setPrefHeight(48.0);
         modalHeader.setStyle("-fx-background-color: #0F2347; -fx-background-radius: 12 12 0 0;");
 
-        Rectangle mClip = new Rectangle(500.0, 52.0);
+        Rectangle mClip = new Rectangle();
+        mClip.widthProperty().bind(modalHeader.widthProperty());
+        mClip.heightProperty().bind(modalHeader.heightProperty());
         mClip.setArcWidth(14.0);
         mClip.setArcHeight(14.0);
         modalHeader.setClip(mClip);
@@ -905,9 +932,11 @@ public class PaymentPanel extends StackPane {
                 new Stop(0.0, Color.rgb(212, 175, 55, 0.0)),
                 new Stop(0.5, Color.rgb(250, 204, 21, 0.42)),
                 new Stop(1.0, Color.rgb(212, 175, 55, 0.0))));
+        invoiceShimmer.setManaged(false);
+        invoiceShimmer.setLayoutY(0.0);
+        invoiceShimmer.heightProperty().bind(modalHeader.heightProperty());
         invoiceShimmer.setMouseTransparent(true);
         invoiceShimmer.setVisible(false);
-        StackPane.setAlignment(invoiceShimmer, Pos.CENTER_LEFT);
 
         Label modalTitle = new Label("✈ PAYMENT CONFIRMED · INVOICE");
         modalTitle.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #D4AF37;");
@@ -926,33 +955,50 @@ public class PaymentPanel extends StackPane {
         invoiceSubtitle.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #334155;");
 
         invoiceReceiptArea.setEditable(false);
-        invoiceReceiptArea.setPrefRowCount(13);
+        invoiceReceiptArea.setPrefRowCount(10);
         invoiceReceiptArea.setWrapText(false);
         invoiceReceiptArea.setStyle(
-                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11.5px; "
+                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; "
                         + "-fx-control-inner-background: #FFFFFF; -fx-text-fill: #0F172A; "
                         + "-fx-border-color: #E2D9C2; -fx-border-radius: 8;");
 
         StackPane receiptStack = new StackPane(invoiceReceiptArea, paidStamp);
         StackPane.setAlignment(paidStamp, Pos.BOTTOM_RIGHT);
-        StackPane.setMargin(paidStamp, new Insets(0.0, 18.0, 16.0, 0.0));
+        StackPane.setMargin(paidStamp, new Insets(0.0, 16.0, 12.0, 0.0));
 
-        invoiceBarcodePane.setMinSize(380.0, 38.0);
-        invoiceBarcodePane.setPrefSize(380.0, 38.0);
-        invoiceBarcodePane.setMaxSize(380.0, 38.0);
+        invoiceBarcodePane.setMinSize(340.0, 32.0);
+        invoiceBarcodePane.setPrefSize(340.0, 32.0);
+        invoiceBarcodePane.setMaxSize(340.0, 32.0);
 
         Button doneBtn = new Button("Done");
         doneBtn.setStyle(PAY_BTN_STYLE);
         doneBtn.setCursor(Cursor.HAND);
         doneBtn.setOnAction(e -> closeInvoiceOverlay());
 
-        VBox modalBody = new VBox(10.0, invoiceSubtitle, receiptStack, invoiceBarcodePane, doneBtn);
+        VBox modalBody = new VBox(8.0, invoiceSubtitle, receiptStack, invoiceBarcodePane, doneBtn);
         modalBody.setAlignment(Pos.CENTER);
-        modalBody.setPadding(new Insets(14.0, 18.0, 18.0, 18.0));
+        modalBody.setPadding(new Insets(12.0, 16.0, 14.0, 16.0));
 
         invoiceModalCard.getChildren().addAll(modalHeader, modalBody);
 
-        invoiceModalHost.getChildren().addAll(modalBackdrop, invoiceModalCard);
+        // scrollable host lets the invoice modal still fit cleanly even inside short windows
+        StackPane modalCenter = new StackPane(invoiceModalCard);
+        modalCenter.setAlignment(Pos.CENTER);
+        modalCenter.setPadding(new Insets(12.0));
+        modalCenter.setPickOnBounds(false);
+
+        ScrollPane modalScroll = new ScrollPane(modalCenter);
+        modalScroll.setFitToWidth(true);
+        modalScroll.setFitToHeight(true);
+        modalScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        modalScroll.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
+        modalScroll.setOnMouseClicked(e -> {
+            if (e.getTarget() == modalScroll || e.getTarget() == modalCenter) {
+                closeInvoiceOverlay();
+            }
+        });
+
+        invoiceModalHost.getChildren().addAll(modalBackdrop, modalScroll);
         invoiceModalHost.setVisible(false);
         invoiceModalHost.setPickOnBounds(true);
     }
@@ -1162,11 +1208,12 @@ public class PaymentPanel extends StackPane {
     }
 
     private void playHeaderShimmer() {
+        double width = mainCard.getWidth() > 0 ? mainCard.getWidth() : PANEL_MAX_WIDTH;
         headerShimmer.setTranslateX(-140.0);
         headerShimmer.setVisible(true);
         TranslateTransition sweep = new TranslateTransition(Duration.millis(620.0), headerShimmer);
         sweep.setFromX(-140.0);
-        sweep.setToX(PANEL_MAX_WIDTH + 100.0);
+        sweep.setToX(width + 100.0);
         sweep.setInterpolator(Interpolator.EASE_BOTH);
         sweep.setOnFinished(e -> headerShimmer.setVisible(false));
         sweep.play();
@@ -1282,7 +1329,7 @@ public class PaymentPanel extends StackPane {
         invoiceReceiptArea.setText(invoice.formatReceipt());
         drawBarcode(invoiceBarcodePane,
                 invoice.getPayment().getPaymentId() + invoice.getBooking().getBookingId(),
-                380.0, 38.0);
+                340.0, 32.0);
 
         invoiceModalOpen = true;
         invoiceModalHost.setVisible(true);
@@ -1555,11 +1602,14 @@ public class PaymentPanel extends StackPane {
         }
     }
 
-    private static Line dashedDivider(double width) {
-        Line line = new Line(0.0, 0.0, width, 0.0);
-        line.setStroke(Color.web("#CBD5E1"));
-        line.setStrokeWidth(1.1);
-        line.getStrokeDashArray().setAll(5.0, 4.0);
+    // css dashed border stretches cleanly to any container width without forcing overflow
+    private static Region dashedDivider() {
+        Region line = new Region();
+        line.setMaxWidth(Double.MAX_VALUE);
+        line.setMinHeight(1.0);
+        line.setPrefHeight(1.0);
+        line.setMaxHeight(1.0);
+        line.setStyle("-fx-border-color: #CBD5E1; -fx-border-style: segments(5, 4); -fx-border-width: 1 0 0 0;");
         return line;
     }
 
