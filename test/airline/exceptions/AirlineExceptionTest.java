@@ -14,4 +14,13 @@ class AirlineExceptionTest {
         assertTrue(Exception.class.isAssignableFrom(AirlineException.class));
         assertFalse(RuntimeException.class.isAssignableFrom(AirlineException.class));
     }
+
+    @Test
+    void causeConstructor_preservesMessageAndCause() {
+        IllegalStateException cause = new IllegalStateException("root issue");
+        AirlineException ex = new AirlineException("Wrapped error", cause);
+
+        assertEquals("Wrapped error", ex.getMessage());
+        assertSame(cause, ex.getCause());
+    }
 }
