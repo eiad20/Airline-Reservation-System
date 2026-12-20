@@ -1,18 +1,108 @@
 # Airline Reservation System
 
-## Run
+A 5-module **Java + JavaFX** desktop Airline Reservation System built with clean Object-Oriented Programming principles, custom exception handling, CSV persistence, and a live interactive aviation UI.
 
-Needs Java 17+ and the JavaFX SDK.
+---
 
+## Features
+
+- **Live Flight Radar** — Real-time Flightradar24-style world map with automatic dark/light atlas switching, animated plane markers, solid/dashed flight trails, zoom & pan, search/filter pills, airport hover tooltips, and a slide-in flight details panel.
+- **Interactive Digital Passport** — Tier-styled passport cover (8-point compass rose, ICAO e-passport chip, gold VIP / silver Frequent Flyer / bronze Regular foil), spine-hinged page flips, country-specific vector immigration stamps, and tier perks.
+- **Flight Search & Cinema Seat Map** — Search by origin, destination, or date; sort by departure, price, duration, or destination; automatic filtering/blocking of departed flights; color-coded Economy, Business, and First Class cabin seat picker.
+- **Express Checkout & Thermal Receipt Printer** — Credit Card (auto-detected Visa/Mastercard/Amex/Discover artwork + Luhn & `MM/YY` validation via `Validator`), Wallet, and Cash payments; Wallet Top-Up flow routed through `PaymentPanel`; thermal receipt printer animation followed by an animated boarding pass (`TicketView`).
+- **My Bookings & Hold-to-Cancel** — View boarding passes, track flights on radar, change seats via a live cabin overlay, and cancel reservations using an interactive press-and-hold confirmation pill. Automatically locks cancellations and seat changes once a flight is in the air, landed, or inside the pre-departure cutoff.
+- **Executive Admin Dashboard** — Live KPI cards, searchable Flights/Users/Bookings tables with status badges (`IN AIR`, `SCHEDULED`, `LANDED`, `CONFIRMED`, `PENDING`, `CANCELLED`), frameless **+ Add Flight** modal (International, Domestic, Charter), and guarded administrative actions.
+- **9-Theme Live Switcher & Frameless Window** — Switch live between **Navy & Gold**, **First-Class Ivory**, **Cockpit Emerald**, **Burgundy Lounge**, **Nordic Sky**, **Desert Gold**, **Wizz Air**, **Venice & Merino**, and **Venice Blue** in a custom frameless window with themed titlebar controls.
+- **CSV Auto-Persistence** — Automatically saves and restores `flights.csv`, `users.csv`, `bookings.csv`, and `payments.csv` in `data/` with RFC-4180 escaping and collision-safe ID counter syncing (`IdGenerator`).
+
+---
+
+## Module Architecture
+
+| Module | Package(s) | Responsibilities |
+|---|---|---|
+| **M1 — Flights** | `airline.flights`, `airline.util` | `Flight` hierarchy (`DomesticFlight`, `InternationalFlight`, `CharterFlight`), `Airline`, `Aircraft`, `FlightManager`, `FlightComparators`, `SortUtils` |
+| **M2 — Users & Passport UI** | `airline.users`, `airline.preview`, `airline.ui` | `Person` hierarchy (`RegularPassenger`, `FrequentFlyer`, `VIPPassenger`, `Admin`), `Discountable`, `UserManager`, `Validator`, `LoginPanel`, `MyBookingsPanel`, `RadarView`, `PassportCover`, `PassportOverlay` |
+| **M3 — Booking & Seats** | `airline.booking`, `airline.ui` | `Seat` hierarchy (`EconomySeat`, `BusinessSeat`, `FirstClassSeat`), `SeatMap`, `Booking`, `Ticket`, `BookingManager`, `BookingPanel`, `TicketView` |
+| **M4 — Payment & Storage** | `airline.payment`, `airline.storage`, `airline.exceptions`, `airline.ui` | `Payable`, `Payment` hierarchy (`CreditCardPayment`, `WalletPayment`, `CashPayment`), `PricingService`, `Invoice`, `PaymentManager`, `PaymentPanel`, `CsvUtil`, `FileStorage`, `DataSeeder`, custom exception hierarchy |
+| **M5 — Integration & Admin** | `airline`, `airline.ui`, `airline.util` | `Main`, `ReservationSystem`, `MainFrame`, `Navigator`, `Screen`, `FlightsPanel`, `AdminPanel`, `BookingServiceAdapter`, `Theme`, `UiErrors`, `IdGenerator` |
+
+---
+
+## Project Structure
+
+```text
+Airline-Reservation-System/
+├── src/
+│   └── airline/
+│       ├── Main.java                 # JavaFX entry point & CSV load/save lifecycle
+│       ├── ReservationSystem.java    # Facade coordinating all 4 managers
+│       ├── flights/                  # M1: Flight hierarchy, Aircraft, Airline, FlightManager
+│       ├── users/                    # M2: Person/Passenger/Admin hierarchy, UserManager, Validator
+│       ├── booking/                  # M3: Seat hierarchy, SeatMap, Booking, Ticket, BookingManager
+│       ├── payment/                  # M4: Payment methods, PricingService, Invoice, PaymentManager
+│       ├── storage/                  # M4: CsvUtil, FileStorage, DataSeeder
+│       ├── exceptions/               # Checked AirlineException hierarchy + InvalidInputException
+│       ├── util/                     # SortUtils, IdGenerator
+│       ├── preview/                  # Live RadarView, PassportCover/Overlay, Stamps, world maps
+│       └── ui/                       # MainFrame, Theme, Login/Flights/Booking/Payment/Bookings/Admin panels
+├── test/                             # JUnit 5 test suite (192 tests across all 5 modules)
+├── data/                             # Auto-generated CSV persistence files (gitignored)
+├── docs/                             # Design specs & module handoff guides
+└── lib/                              # JUnit 5 standalone console runner
 ```
-PATH_TO_FX=/path/to/javafx-sdk/lib ./run.sh        # build and start the app
-PATH_TO_FX=/path/to/javafx-sdk/lib ./run.sh test   # build and run the tests
+
+---
+
+## Demo Accounts
+
+The login screen includes **1-click Quick Demo Sign-In** pills, or you can enter any seeded account manually:
+
+| Role / Tier | Name | Email | Password |
+|---|---|---|---|
+| **Admin** | System Admin | `admin@airline.com` | `admin123` |
+| **VIP (20% off)** | Eiad Salama | `eiad@airline.com` | `pass1234` |
+| **Frequent Flyer (10% off)** | Omar Khaled | `omar@airline.com` | `pass1234` |
+| **Regular** | Sara Hassan | `sara@airline.com` | `pass1234` |
+
+---
+
+## Build, Run & Test
+
+Requires **Java 17+** (matching your **JavaFX SDK** version).
+
+### macOS / Linux
+```bash
+PATH_TO_FX=/path/to/javafx-sdk/lib ./run.sh        # build and launch the app
+PATH_TO_FX=/path/to/javafx-sdk/lib ./run.sh test   # build and run JUnit 5 tests
 ```
 
-Or with Maven: `mvn javafx:run` and `mvn test`.
+### Windows (PowerShell)
+```powershell
+$jfx = "G:\javafx-sdk-27.0.1.1\lib"
+$out = "out\production\Airline-Reservation-System"
 
-Sample logins (from the seeder): `admin@airline.com` / `admin123`, `ziad@airline.com` / `pass1234`.
-Data is saved to `data/` when the window closes and loaded on the next start.
+New-Item -ItemType Directory -Force -Path $out | Out-Null
+$src = Get-ChildItem -Path "src" -Filter "*.java" -Recurse | ForEach-Object { $_.FullName }
+javac --module-path $jfx --add-modules javafx.controls,javafx.graphics -d $out $src
+
+Copy-Item "src\airline\preview\resources\*" "$out\airline\preview\resources" -Recurse -Force
+Copy-Item "src\airline\ui\resources\*" "$out\airline\ui\resources" -Recurse -Force
+
+java --module-path $jfx --add-modules javafx.controls,javafx.graphics -cp $out airline.Main
+```
+
+### Run Tests (JUnit 5 — 192 tests)
+```powershell
+$junit = "lib\junit-platform-console-standalone-1.11.4.jar"
+$testOut = "out\test"
+New-Item -ItemType Directory -Force -Path $testOut | Out-Null
+$tests = Get-ChildItem -Path "test" -Filter "*.java" -Recurse | ForEach-Object { $_.FullName }
+javac --module-path $jfx --add-modules javafx.controls,javafx.graphics -cp "$out;$junit" -d $testOut $tests
+java --module-path $jfx --add-modules javafx.controls,javafx.graphics -jar $junit execute --class-path "$out;$testOut" --scan-class-path --details=summary
+```
+
+---
 
 ## UML Class Diagram
 
