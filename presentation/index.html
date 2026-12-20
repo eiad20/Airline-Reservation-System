@@ -156,7 +156,7 @@
             <div class="flow-strip">
                 <div class="flow-step"><strong>1. Overview + UML</strong><span>3:00 · M5</span></div>
                 <span class="flow-arrow">→</span>
-                <div class="flow-step"><strong>2. OOP &amp; Extend</strong><span>3:00 · M2 + M3</span></div>
+                <div class="flow-step"><strong>2. OOP &amp; Extend</strong><span>3:00 · M4 + M3</span></div>
                 <span class="flow-arrow">→</span>
                 <div class="flow-step"><strong>3. Generic Sort</strong><span>1:00 · M1</span></div>
                 <span class="flow-arrow">→</span>
@@ -267,49 +267,50 @@
             </div>
         </section>
 
-        <!-- SLIDE 4: OOP PART 1 (M2) -->
-        <section class="slide" data-title="OOP Part 1: Encapsulation &amp; User Hierarchy">
+        <!-- SLIDE 4: OOP PART 1 (M4 - PAYMENT PACKAGE) -->
+        <section class="slide" data-title="OOP Part 1: Encapsulation, Inheritance &amp; Interfaces">
             <div class="slide-header">
                 <div>
                     <div class="slide-tag">Section 2 · OOP Concepts — Part 1 (1:30 of 3:00)</div>
-                    <h1>Encapsulation, Inheritance &amp; Interfaces</h1>
+                    <h1>Encapsulation, Inheritance &amp; Interfaces (Payment Package)</h1>
                 </div>
                 <div class="slide-meta">
-                    <span class="badge green">Speaker: M2 (Eiad)</span>
+                    <span class="badge purple">Speaker: M4 (Amr Kassab)</span>
                     <span class="badge amber">Highest Weight: 5 Marks</span>
                 </div>
             </div>
             <div class="grid-2">
                 <div class="panel-card blue-top">
-                    <h3>1. Encapsulation</h3>
-                    <p style="margin-bottom:0.5rem;">Sensitive state is private and validated — passwords are stored only as SHA-256 hashes, never plaintext.</p>
-                    <pre><code><span class="kw">public abstract class</span> <span class="ty">Person</span> {
-    <span class="kw">private</span> <span class="ty">String</span> id, name, email, passwordHash;
+                    <h3>1. Encapsulation in <code>Payment</code></h3>
+                    <p style="margin-bottom:0.55rem;">Payment fields are private, status updates are <code>protected</code> so callers cannot forge a paid state, and card numbers are always masked.</p>
+                    <pre><code><span class="kw">public abstract class</span> <span class="ty">Payment</span> <span class="kw">implements</span> <span class="ty">Payable</span> {
+    <span class="kw">private final</span> <span class="ty">String</span> paymentId;
+    <span class="kw">private</span> <span class="ty">PaymentStatus</span> status;
 
-    <span class="kw">public boolean</span> <span class="fn">checkPassword</span>(<span class="ty">String</span> plain) {
-        <span class="kw">return</span> <span class="ty">Objects</span>.<span class="fn">equals</span>(passwordHash, <span class="fn">hashPassword</span>(plain));
-    }
-    <span class="kw">public abstract</span> <span class="ty">String</span> <span class="fn">getRole</span>();
+    <span class="kw">protected void</span> <span class="fn">setStatus</span>(<span class="ty">PaymentStatus</span> s) { ... }
+    <span class="kw">protected double</span> <span class="fn">prepareChargeAmount</span>(<span class="kw">double</span> amt) { ... }
+    <span class="kw">public abstract</span> <span class="ty">String</span> <span class="fn">getPaymentType</span>();
 }</code></pre>
                 </div>
-                <div class="panel-card green-top">
-                    <h3>2. Inheritance + <code>Discountable</code> Interface</h3>
-                    <ul style="margin-bottom:0.5rem;">
-                        <li><strong>Two-level tree:</strong> Person → Admin &amp; Passenger → Regular, Frequent Flyer (10%), VIP (20%).</li>
-                        <li><strong>Interface polymorphism:</strong> Only eligible tiers implement <code>Discountable</code> — zero <code>if/else</code> on tier names!</li>
-                    </ul>
-                    <pre><code><span class="kw">public double</span> <span class="fn">getDiscountRate</span>(<span class="ty">Passenger</span> passenger) {
-    <span class="kw">return</span> (passenger <span class="kw">instanceof</span> <span class="ty">Discountable</span> d)
-            ? d.<span class="fn">getDiscountRate</span>()
-            : 0.0;
+                <div class="panel-card purple-top">
+                    <h3>2. Interface + Inheritance Hierarchy</h3>
+                    <pre><code><span class="kw">public interface</span> <span class="ty">Payable</span> {
+    <span class="kw">boolean</span> <span class="fn">processPayment</span>(<span class="kw">double</span> amount)
+            <span class="kw">throws</span> <span class="ty">PaymentFailedException</span>;
+    <span class="kw">void</span> <span class="fn">refund</span>(<span class="kw">double</span> amount)
+            <span class="kw">throws</span> <span class="ty">PaymentFailedException</span>;
 }</code></pre>
+                    <ul style="margin-top:0.55rem;">
+                        <li><strong>Inheritance:</strong> <code>Payment</code> extends into <strong>Credit Card</strong> (Luhn + expiry check), <strong>Wallet</strong> (uses passenger balance directly), and <strong>Cash</strong>.</li>
+                        <li><strong>Polymorphism:</strong> <code>PaymentManager</code> calls <code>method.processPayment(amount)</code> with zero <code>if/else</code> on payment types.</li>
+                    </ul>
                 </div>
             </div>
             <div class="callout green">
-                <strong>Why this design?</strong> Shared identity and wallet behavior live once in abstract parents, while optional capabilities like discounts live in clean interfaces.
+                <strong>Why this hierarchy?</strong> Shared IDs, 2-decimal rounding, and double-charge guards live once in abstract <code>Payment</code> — adding a new method like Apple Pay takes <strong>1 subclass and 0 edits</strong> to the manager.
             </div>
             <div class="speaker-note">
-                🎙️ <strong>Speaker (M2 · 1:30):</strong> Show how Person protects private fields & hashes passwords with SHA-256, explain why Passenger splits into Regular/FrequentFlyer/VIP, and show PricingService using the Discountable interface cleanly without branching on concrete classes.
+                🎙️ <strong>Speaker (M4 · Amr Kassab · 1:30):</strong> 1) Encapsulation: private fields, protected setStatus, shared charge/refund guards, masked card digits. 2) Interface + Abstract Class: Payable defines the contract, Payment shares common logic, and CreditCard/Wallet/Cash override behavior polymorphically. 3) Why chosen: zero duplicate guards, zero if/else in PaymentManager, easy to add new methods like Apple Pay!
             </div>
         </section>
 
