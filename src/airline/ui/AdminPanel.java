@@ -450,6 +450,11 @@ public class AdminPanel extends VBox {
                 if (f == null) {
                     selectionHint.setText("Select a flight row to remove it from the schedule.");
                     actionBtn.setDisable(true);
+                } else if ("IN AIR".equals(flightStateLabel(f))) {
+                    selectionHint.setText("\uD83D\uDD12 Cannot remove " + f.getFlightId()
+                            + " (" + f.getOrigin() + " \u2192 " + f.getDestination()
+                            + "): flight is currently in the air.");
+                    actionBtn.setDisable(true);
                 } else {
                     selectionHint.setText("Selected: " + f.getFlightId() + " (" + f.getOrigin()
                             + " \u2192 " + f.getDestination() + ") \u00B7 " + flightStateLabel(f));
@@ -571,6 +576,15 @@ public class AdminPanel extends VBox {
 
         DatePicker depDate = new DatePicker(LocalDate.now().plusDays(1));
         depDate.setMaxWidth(Double.MAX_VALUE);
+        depDate.setDayCellFactory(picker -> new javafx.scene.control.DateCell() {
+            @Override
+            public void updateItem(LocalDate item, boolean empty) {
+                super.updateItem(item, empty);
+                if (item != null && item.isBefore(LocalDate.now())) {
+                    setDisable(true);
+                }
+            }
+        });
         TextField depTimeField = new TextField("10:00");
         depTimeField.setPromptText("HH:mm");
         TextField durationField = new TextField("4.5");
@@ -675,6 +689,9 @@ public class AdminPanel extends VBox {
                 }
 
                 LocalDateTime dep = LocalDateTime.of(date, time);
+                if (!dep.isAfter(LocalDateTime.now())) {
+                    throw new InvalidInputException("Departure date and time must be in the future.");
+                }
                 LocalDateTime arr = dep.plusMinutes(Math.round(durationHrs * 60.0));
                 Airline airline = parseAirline(airlineBox.getValue());
                 Aircraft aircraft = parseAircraft(aircraftBox.getValue());
@@ -732,7 +749,15 @@ public class AdminPanel extends VBox {
 
     private void removeFlight() {
         Flight f = flightTable.getSelectionModel().getSelectedItem();
-        if (f != null && confirm("Remove Flight", "Remove flight " + f.getFlightId()
+        if (f == null) return;
+        if ("IN AIR".equals(flightStateLabel(f))) {
+            UiErrors.run(() -> {
+                throw new InvalidInputException(
+                        "Cannot remove flight " + f.getFlightId() + ": the flight is currently in the air.");
+            });
+            return;
+        }
+        if (confirm("Remove Flight", "Remove flight " + f.getFlightId()
                 + " (" + f.getOrigin() + " \u2192 " + f.getDestination() + ") from the schedule?")
                 && UiErrors.run(() -> rs.getFlightManager().removeFlight(f.getFlightId()))) {
             refresh();

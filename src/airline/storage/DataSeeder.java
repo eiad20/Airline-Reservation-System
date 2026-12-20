@@ -99,8 +99,13 @@ public class DataSeeder {
     private void seedExtraFlights(ReservationSystem rs) {
         Airline egyptAir = new Airline("EgyptAir", "MS");
         Airline emirates = new Airline("Emirates", "EK");
+        Airline qatar = new Airline("Qatar Airways", "QR");
         Airline britishAirways = new Airline("British Airways", "BA");
+        Airline lufthansa = new Airline("Lufthansa", "LH");
+        Airline iberia = new Airline("Iberia", "IB");
+        Airline klm = new Airline("KLM Royal Dutch", "KL");
         Airline ana = new Airline("All Nippon Airways", "NH");
+        Airline singapore = new Airline("Singapore Airlines", "SQ");
         Airline nileCharter = new Airline("Nile Executive Charter", "NX");
 
         Aircraft a320 = new Aircraft("Airbus A320", 180, 6);
@@ -109,9 +114,10 @@ public class DataSeeder {
         Aircraft g650 = new Aircraft("Gulfstream G650", 18, 2);
 
         LocalDateTime now = LocalDateTime.now().withSecond(0).withNano(0);
+        LocalDateTime base = now.plusDays(2).withMinute(0);
 
         List<Flight> extraFlights = List.of(
-                // --- IN AIR (live on Radar & locked against cancellation/seat changes) ---
+                // --- IN AIR (16 live planes spanning all continents on Radar) ---
                 new InternationalFlight(
                         "FL-1007", "CAI", "DXB",
                         now.minusHours(2), now.plusHours(2),
@@ -128,6 +134,54 @@ public class DataSeeder {
                         "FL-1010", "CDG", "GRU",
                         now.minusHours(3), now.plusHours(5),
                         1200.0, g650, nileCharter, 3200.0, 6),
+                new InternationalFlight(
+                        "FL-1013", "JFK", "LHR",
+                        now.minusHours(3), now.plusHours(4),
+                        740.0, b777, britishAirways, true, 115.0),
+                new InternationalFlight(
+                        "FL-1014", "YYZ", "FRA",
+                        now.minusHours(5), now.plusHours(3),
+                        680.0, b787, lufthansa, true, 105.0),
+                new InternationalFlight(
+                        "FL-1015", "MAD", "GRU",
+                        now.minusHours(6), now.plusHours(4),
+                        810.0, b787, iberia, false, 110.0),
+                new InternationalFlight(
+                        "FL-1016", "DOH", "SIN",
+                        now.minusHours(3), now.plusHours(5),
+                        620.0, b777, qatar, false, 90.0),
+                new InternationalFlight(
+                        "FL-1017", "DEL", "NRT",
+                        now.minusHours(4), now.plusHours(3),
+                        590.0, b787, ana, true, 85.0),
+                new InternationalFlight(
+                        "FL-1018", "CAI", "JNB",
+                        now.minusHours(4), now.plusHours(4),
+                        560.0, b787, egyptAir, false, 80.0),
+                new InternationalFlight(
+                        "FL-1019", "DXB", "SYD",
+                        now.minusHours(7), now.plusHours(6),
+                        1050.0, b777, emirates, true, 145.0),
+                new DomesticFlight(
+                        "FL-1020", "LAX", "JFK",
+                        now.minusHours(2), now.plusHours(3),
+                        310.0, a320, britishAirways),
+                new InternationalFlight(
+                        "FL-1021", "AMS", "IST",
+                        now.minusMinutes(75), now.plusMinutes(115),
+                        295.0, a320, klm, false, 55.0),
+                new CharterFlight(
+                        "FL-1022", "FCO", "NBO",
+                        now.minusHours(3), now.plusHours(4),
+                        1150.0, g650, nileCharter, 2900.0, 4),
+                new DomesticFlight(
+                        "FL-1023", "JED", "RUH",
+                        now.minusMinutes(35), now.plusMinutes(55),
+                        155.0, a320, qatar),
+                new InternationalFlight(
+                        "FL-1024", "SIN", "NRT",
+                        now.minusHours(2), now.plusHours(5),
+                        670.0, b787, singapore, true, 92.0),
 
                 // --- LANDED ---
                 new DomesticFlight(
@@ -137,7 +191,25 @@ public class DataSeeder {
                 new InternationalFlight(
                         "FL-1012", "SIN", "SYD",
                         now.minusHours(10), now.minusHours(2),
-                        640.0, b787, emirates, true, 88.0));
+                        640.0, b787, emirates, true, 88.0),
+
+                // --- ADDITIONAL SCHEDULED (bookable upcoming flights) ---
+                new InternationalFlight(
+                        "FL-1025", "CAI", "FCO",
+                        base.plusDays(1).withHour(13), base.plusDays(1).withHour(16).withMinute(30),
+                        340.0, a320, egyptAir, true, 65.0),
+                new InternationalFlight(
+                        "FL-1026", "DOH", "LHR",
+                        base.plusDays(2).withHour(8), base.plusDays(2).withHour(15),
+                        690.0, b777, qatar, true, 110.0),
+                new InternationalFlight(
+                        "FL-1027", "FRA", "JFK",
+                        base.plusDays(3).withHour(11), base.plusDays(3).withHour(19),
+                        760.0, b787, lufthansa, true, 120.0),
+                new InternationalFlight(
+                        "FL-1028", "DXB", "NRT",
+                        base.plusDays(4).withHour(3), base.plusDays(4).withHour(13),
+                        890.0, b777, emirates, true, 130.0));
 
         for (Flight flight : extraFlights) {
             rs.getFlightManager().addFlight(flight);
