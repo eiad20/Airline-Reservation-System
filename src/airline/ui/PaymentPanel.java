@@ -343,13 +343,13 @@ public class PaymentPanel extends StackPane {
 
         // wrapper centers the card and holds its drop shadow so ScrollPane never clips or pushes the card off screen
         StackPane scrollContent = new StackPane(mainCard);
-        scrollContent.setAlignment(Pos.TOP_CENTER);
-        scrollContent.setPadding(new Insets(14.0, 18.0, 18.0, 18.0));
+        scrollContent.setAlignment(Pos.CENTER);
+        scrollContent.setPadding(new Insets(18.0));
 
         ScrollPane scroll = new ScrollPane(scrollContent);
         scroll.setMinSize(0.0, 0.0);
         scroll.setFitToWidth(true);
-        scroll.setFitToHeight(false);
+        scroll.setFitToHeight(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         scroll.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
