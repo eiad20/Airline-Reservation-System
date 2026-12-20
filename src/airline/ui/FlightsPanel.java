@@ -34,12 +34,16 @@ public class FlightsPanel extends VBox {
 
     private final ReservationSystem rs;
     private final Consumer<Flight> onSelectFlight;
+    private final Label title = new Label("Find a Flight");
     private final TableView<Flight> table = new TableView<>();
     private final TextField origin = new TextField();
     private final TextField destination = new TextField();
     private final DatePicker date = new DatePicker();
     private final ComboBox<String> sort = new ComboBox<>(
             FXCollections.observableArrayList("departure", "price", "duration", "destination"));
+    private final Button searchBtn = new Button("Search");
+    private final Button clearBtn = new Button("Clear");
+    private final Button bookBtn = new Button("Choose Seat & Book");
     private Passenger passenger;
 
     public FlightsPanel(ReservationSystem rs, Consumer<Flight> onSelectFlight) {
@@ -50,7 +54,6 @@ public class FlightsPanel extends VBox {
         setPadding(new Insets(24, 28, 24, 28));
         setStyle("-fx-background-color: #0B1626;");
 
-        Label title = new Label("Find a Flight");
         title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #F8FAFC;");
 
         origin.setPromptText("From (city or code)");
@@ -62,12 +65,10 @@ public class FlightsPanel extends VBox {
         destination.setOnAction(e -> refresh());
         sort.setOnAction(e -> refresh());
 
-        Button searchBtn = new Button("Search");
         searchBtn.setStyle(GOLD_BTN);
         searchBtn.setDefaultButton(true);
         searchBtn.setOnAction(e -> refresh());
 
-        Button clearBtn = new Button("Clear");
         clearBtn.setStyle(MUTED_BTN);
         clearBtn.setOnAction(e -> {
             origin.clear();
@@ -77,7 +78,6 @@ public class FlightsPanel extends VBox {
             refresh();
         });
 
-        Button bookBtn = new Button("Choose Seat & Book");
         bookBtn.setStyle(GOLD_BTN);
         bookBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
         bookBtn.setOnAction(e -> openSeatMap());
@@ -97,6 +97,27 @@ public class FlightsPanel extends VBox {
     }
 
     public void setPassenger(Passenger p) { this.passenger = p; }
+
+    public void applyTheme(Theme theme) {
+        if (theme == null) return;
+        setStyle("-fx-background-color: " + theme.bg + ";");
+        title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: " + theme.textPrimary + ";");
+        String fieldStyle = "-fx-background-color: " + theme.surfaceAlt + "; -fx-text-fill: " + theme.textPrimary
+                + "; -fx-prompt-text-fill: " + theme.textMuted + "; -fx-background-radius: 7; "
+                + "-fx-border-color: " + theme.border + "; -fx-border-radius: 7;";
+        for (Control c : List.of(origin, destination, date, sort)) c.setStyle(fieldStyle);
+        String accentBtn = "-fx-background-color: " + theme.accent + "; -fx-text-fill: " + theme.accentText
+                + "; -fx-font-weight: bold; -fx-background-radius: 7; -fx-padding: 8 16 8 16;";
+        String mutedBtn = "-fx-background-color: " + theme.surfaceAlt + "; -fx-text-fill: " + theme.textPrimary
+                + "; -fx-font-weight: bold; -fx-background-radius: 7; -fx-border-color: " + theme.border
+                + "; -fx-border-radius: 7; -fx-padding: 8 14 8 14;";
+        searchBtn.setStyle(accentBtn);
+        bookBtn.setStyle(accentBtn);
+        clearBtn.setStyle(mutedBtn);
+        table.setStyle("-fx-background-color: " + theme.surfaceAlt + "; -fx-control-inner-background: "
+                + theme.surfaceAlt + "; -fx-text-fill: " + theme.textPrimary
+                + "; -fx-table-cell-border-color: " + theme.border + ";");
+    }
 
     // queries FlightManager and sorts with module 1 SortUtils and FlightComparators without touching swing
     public void refresh() {

@@ -72,8 +72,12 @@ public class AdminPanel extends VBox {
                     + "-fx-padding: 7 12 7 12; -fx-font-size: 12px;";
 
     private final ReservationSystem rs;
+    private Theme currentTheme = Theme.NAVY_GOLD;
 
+    private final Label titleLabel = new Label("Admin Dashboard");
+    private final Label subtitleLabel = new Label("Fleet operations, passenger directory, and booking oversight");
     private final Label syncLabel = new Label("Synced");
+    private final Button refreshBtn = new Button("\u21BB Refresh");
     private final Label flightsStat = kpiValue("#F8FAFC");
     private final Label flightsSub = kpiSub();
     private final Label usersStat = kpiValue("#F8FAFC");
@@ -82,7 +86,10 @@ public class AdminPanel extends VBox {
     private final Label bookingsSub = kpiSub();
     private final Label revenueStat = kpiValue("#D4AF37");
     private final Label revenueSub = kpiSub();
+    private final List<VBox> kpiCards = new ArrayList<>();
 
+    private HBox segmentedBar;
+    private VBox workspaceBox;
     private final Button flightsTabBtn = new Button("Flights");
     private final Button usersTabBtn = new Button("Users");
     private final Button bookingsTabBtn = new Button("Bookings");
@@ -119,17 +126,14 @@ public class AdminPanel extends VBox {
     }
 
     private HBox buildHeader() {
-        Label title = new Label("Admin Dashboard");
-        title.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #F8FAFC;");
-        Label subtitle = new Label("Fleet operations, passenger directory, and booking oversight");
-        subtitle.setStyle("-fx-font-size: 12.5px; -fx-text-fill: #94A3B8;");
-        VBox titleBox = new VBox(3, title, subtitle);
+        titleLabel.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #F8FAFC;");
+        subtitleLabel.setStyle("-fx-font-size: 12.5px; -fx-text-fill: #94A3B8;");
+        VBox titleBox = new VBox(3, titleLabel, subtitleLabel);
 
         syncLabel.setStyle("-fx-background-color: #13233A; -fx-text-fill: #94A3B8; "
                 + "-fx-font-size: 11px; -fx-font-weight: bold; -fx-background-radius: 999; "
                 + "-fx-border-color: #1E324B; -fx-border-radius: 999; -fx-padding: 5 12 5 12;");
 
-        Button refreshBtn = new Button("\u21BB Refresh");
         refreshBtn.setStyle(REFRESH_BTN);
         refreshBtn.setCursor(Cursor.HAND);
         refreshBtn.setOnAction(e -> refresh());
@@ -143,17 +147,18 @@ public class AdminPanel extends VBox {
     }
 
     private HBox buildKpiRow() {
-        HBox row = new HBox(14,
-                kpiCard("TOTAL FLIGHTS", flightsStat, flightsSub, "#D4AF37"),
-                kpiCard("REGISTERED USERS", usersStat, usersSub, "#38BDF8"),
-                kpiCard("CONFIRMED BOOKINGS", bookingsStat, bookingsSub, "#34D399"),
-                kpiCard("TOTAL REVENUE", revenueStat, revenueSub, "#F59E0B"));
+        VBox c1 = kpiCard("TOTAL FLIGHTS", flightsStat, flightsSub, "#D4AF37");
+        VBox c2 = kpiCard("REGISTERED USERS", usersStat, usersSub, "#38BDF8");
+        VBox c3 = kpiCard("CONFIRMED BOOKINGS", bookingsStat, bookingsSub, "#34D399");
+        VBox c4 = kpiCard("TOTAL REVENUE", revenueStat, revenueSub, "#F59E0B");
+        kpiCards.addAll(List.of(c1, c2, c3, c4));
+        HBox row = new HBox(14, c1, c2, c3, c4);
         row.setAlignment(Pos.CENTER_LEFT);
         return row;
     }
 
     private VBox buildWorkspace() {
-        HBox segmentedBar = new HBox(6, flightsTabBtn, usersTabBtn, bookingsTabBtn);
+        segmentedBar = new HBox(6, flightsTabBtn, usersTabBtn, bookingsTabBtn);
         segmentedBar.setAlignment(Pos.CENTER_LEFT);
         segmentedBar.setPadding(new Insets(4));
         segmentedBar.setStyle("-fx-background-color: #091526; -fx-background-radius: 10; "
@@ -194,10 +199,10 @@ public class AdminPanel extends VBox {
         actionBar.setAlignment(Pos.CENTER_LEFT);
         actionBar.setPadding(new Insets(6, 2, 0, 2));
 
-        VBox workspace = new VBox(14, toolbar, tableHost, actionBar);
-        workspace.setStyle(WORKSPACE_STYLE);
-        workspace.setEffect(new DropShadow(18, 0, 6, Color.rgb(0, 0, 0, 0.35)));
-        return workspace;
+        workspaceBox = new VBox(14, toolbar, tableHost, actionBar);
+        workspaceBox.setStyle(WORKSPACE_STYLE);
+        workspaceBox.setEffect(new DropShadow(18, 0, 6, Color.rgb(0, 0, 0, 0.35)));
+        return workspaceBox;
     }
 
     private void configureFlightTable() {
@@ -254,10 +259,7 @@ public class AdminPanel extends VBox {
 
     private void switchSection(Section section) {
         this.activeSection = section;
-
-        flightsTabBtn.setStyle(section == Section.FLIGHTS ? TAB_ACTIVE : TAB_IDLE);
-        usersTabBtn.setStyle(section == Section.USERS ? TAB_ACTIVE : TAB_IDLE);
-        bookingsTabBtn.setStyle(section == Section.BOOKINGS ? TAB_ACTIVE : TAB_IDLE);
+        styleTabButtons();
 
         flightTable.setVisible(section == Section.FLIGHTS);
         flightTable.setManaged(section == Section.FLIGHTS);
@@ -268,6 +270,56 @@ public class AdminPanel extends VBox {
 
         applyFilter();
         updateActionBar();
+    }
+
+    private void styleTabButtons() {
+        Theme t = currentTheme;
+        String active = "-fx-background-color: " + t.accent + "; -fx-text-fill: " + t.accentText
+                + "; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 8; -fx-padding: 8 16 8 16;";
+        String idle = "-fx-background-color: transparent; -fx-text-fill: " + t.textNav
+                + "; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 8; -fx-padding: 8 16 8 16;";
+        flightsTabBtn.setStyle(activeSection == Section.FLIGHTS ? active : idle);
+        usersTabBtn.setStyle(activeSection == Section.USERS ? active : idle);
+        bookingsTabBtn.setStyle(activeSection == Section.BOOKINGS ? active : idle);
+    }
+
+    public void applyTheme(Theme theme) {
+        if (theme == null) return;
+        this.currentTheme = theme;
+        setStyle("-fx-background-color: " + theme.bg + ";");
+        titleLabel.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: " + theme.textPrimary + ";");
+        subtitleLabel.setStyle("-fx-font-size: 12.5px; -fx-text-fill: " + theme.textMuted + ";");
+        syncLabel.setStyle("-fx-background-color: " + theme.surfaceAlt + "; -fx-text-fill: " + theme.textMuted
+                + "; -fx-font-size: 11px; -fx-font-weight: bold; -fx-background-radius: 999; "
+                + "-fx-border-color: " + theme.border + "; -fx-border-radius: 999; -fx-padding: 5 12 5 12;");
+        refreshBtn.setStyle("-fx-background-color: " + theme.accent + "; -fx-text-fill: " + theme.accentText
+                + "; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 8; -fx-padding: 8 16 8 16;");
+
+        for (Label v : List.of(flightsStat, usersStat, bookingsStat)) {
+            v.setStyle("-fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: " + theme.textPrimary + ";");
+        }
+        revenueStat.setStyle("-fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: " + theme.accent + ";");
+        for (Label s : List.of(flightsSub, usersSub, bookingsSub, revenueSub)) {
+            s.setStyle("-fx-font-size: 11px; -fx-text-fill: " + theme.textMuted + ";");
+        }
+        String cardStyle = "-fx-background-color: " + theme.surface + "; -fx-background-radius: 12; "
+                + "-fx-border-color: " + theme.border + "; -fx-border-radius: 12; -fx-border-width: 1;";
+        for (VBox card : kpiCards) {
+            card.setStyle(cardStyle);
+        }
+
+        workspaceBox.setStyle("-fx-background-color: " + theme.surface + "; -fx-background-radius: 14; "
+                + "-fx-border-color: " + theme.border + "; -fx-border-radius: 14; -fx-border-width: 1.2; -fx-padding: 16;");
+        segmentedBar.setStyle("-fx-background-color: " + theme.topBar + "; -fx-background-radius: 10; "
+                + "-fx-border-color: " + theme.border + "; -fx-border-radius: 10;");
+        searchField.setStyle("-fx-background-color: " + theme.surfaceAlt + "; -fx-text-fill: " + theme.textPrimary
+                + "; -fx-prompt-text-fill: " + theme.textMuted + "; -fx-border-color: " + theme.border
+                + "; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 7 12 7 12; -fx-font-size: 12px;");
+        selectionHint.setStyle("-fx-font-size: 12px; -fx-text-fill: " + theme.textMuted + ";");
+        for (TableView<?> tbl : List.of(flightTable, userTable, bookingTable)) {
+            tbl.setStyle("-fx-background-radius: 10; -fx-border-color: " + theme.border + "; -fx-border-radius: 10;");
+        }
+        styleTabButtons();
     }
 
     /**

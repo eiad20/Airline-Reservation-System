@@ -179,6 +179,19 @@ public class BookingPanel extends StackPane {
         refreshSeatMap();
     }
 
+    public void applyTheme(Theme theme) {
+        if (theme == null) return;
+        setStyle("-fx-background-color: " + theme.bg + ";");
+        if (!getChildren().isEmpty() && getChildren().get(0) instanceof VBox rootBox) {
+            rootBox.setStyle("-fx-background-color: " + theme.bg + ";");
+        }
+        titleLabel.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: " + theme.textPrimary + ";");
+        subtitleLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: " + theme.textMuted + ";");
+        availabilityLabel.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: "
+                + theme.accentText + "; -fx-background-color: " + theme.accent
+                + "; -fx-background-radius: 7; -fx-padding: 6 12 6 12;");
+    }
+
     /**
      * Loads a flight and passenger into the seat selector and refreshes the cinema cabin map.
      */

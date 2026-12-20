@@ -140,6 +140,12 @@ public class LoginPanel extends StackPane {
         showLoginMode();
     }
 
+    public void applyTheme(Theme theme) {
+        if (theme != null) {
+            setStyle(theme.rootGradientStyle());
+        }
+    }
+
     private HBox buildModeTabs() {
         loginTabBtn.setMaxWidth(Double.MAX_VALUE);
         registerTabBtn.setMaxWidth(Double.MAX_VALUE);

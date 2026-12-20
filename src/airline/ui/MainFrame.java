@@ -14,10 +14,12 @@ import airline.users.Person;
 import airline.util.IdGenerator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -35,9 +37,14 @@ public class MainFrame extends StackPane {
 
     private final ReservationSystem rs;
     private final FileStorage storage;
+    private final BorderPane shell = new BorderPane();
     private final StackPane content = new StackPane();
     private final HBox navBar = new HBox(10);
+    private final Label brandLabel = new Label("\u2708 AIRLINE RESERVATION");
     private final Label userStatus = new Label("Guest");
+    private final ComboBox<Theme> themePicker = new ComboBox<>(FXCollections.observableArrayList(Theme.values()));
+    private HBox topBar;
+    private Theme currentTheme = Theme.NAVY_GOLD;
     private final Map<Screen, Label> navButtons = new LinkedHashMap<>();
     private final Map<Screen, Node> screens = new LinkedHashMap<>();
 
@@ -94,13 +101,13 @@ public class MainFrame extends StackPane {
         screens.put(Screen.ADMIN, admin);
         content.getChildren().addAll(screens.values());
 
-        BorderPane shell = new BorderPane();
         shell.setTop(buildTopBar());
         shell.setCenter(content);
         shell.setStyle("-fx-background-color: #0B1626;");
         getChildren().addAll(shell, ticketView);
 
         Navigator.install(this::show);
+        applyTheme(Theme.NAVY_GOLD);
         setUser(null);
         Navigator.goTo(Screen.LOGIN);
     }
@@ -169,6 +176,7 @@ public class MainFrame extends StackPane {
         panel.setOnWalletChanged(this::refreshWallet);
         panel.setOnPaymentSuccess(this::onPaid);
         panel.setOnInvoiceClosed(this::onInvoiceClosed);
+        panel.applyTheme(currentTheme);
         panel.setOnBack(() -> {
             if (checkoutPaid) {
                 Navigator.goTo(Screen.BOOKINGS);
@@ -194,6 +202,7 @@ public class MainFrame extends StackPane {
         var panel = new PaymentPanel(rs.getPaymentManager(), passenger, amount);
         panel.setOnWalletChanged(this::refreshWallet);
         panel.setOnBack(() -> Navigator.goTo(returnScreen));
+        panel.applyTheme(currentTheme);
         paymentHost.getChildren().setAll(panel);
         Navigator.goTo(Screen.PAYMENT);
     }
@@ -282,20 +291,71 @@ public class MainFrame extends StackPane {
             cover.setManaged(v);
         }
         Screen navHighlight = (shown == Screen.BOOKING || shown == Screen.PAYMENT) ? Screen.FLIGHTS : shown;
-        navButtons.forEach((s, b) -> b.setStyle(s == navHighlight ? NAV_ACTIVE : NAV_IDLE));
+        navButtons.forEach((s, b) -> b.setStyle(s == navHighlight ? navActiveStyle() : navIdleStyle()));
+    }
+
+    private String navIdleStyle() {
+        return "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + currentTheme.textNav
+                + "; -fx-background-color: transparent; -fx-background-radius: 7; -fx-padding: 6 12 6 12;";
+    }
+
+    private String navActiveStyle() {
+        return "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + currentTheme.accentText
+                + "; -fx-background-color: " + currentTheme.accent
+                + "; -fx-background-radius: 7; -fx-padding: 6 12 6 12;";
+    }
+
+    public void applyTheme(Theme theme) {
+        if (theme == null) return;
+        this.currentTheme = theme;
+        setStyle(theme.rootCssVariables());
+        shell.setStyle("-fx-background-color: " + theme.bg + ";");
+        if (topBar != null) {
+            topBar.setStyle("-fx-background-color: " + theme.topBar
+                    + "; -fx-border-color: " + theme.border + "; -fx-border-width: 0 0 1 0;");
+        }
+        brandLabel.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + theme.accent + ";");
+        userStatus.setStyle("-fx-font-size: 11.5px; -fx-text-fill: " + theme.textNav + "; -fx-padding: 0 12 0 0;");
+        themePicker.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-background-color: " + theme.surfaceAlt
+                + "; -fx-border-color: " + theme.border + "; -fx-border-radius: 7; -fx-background-radius: 7;");
+
+        Screen cur = Navigator.current();
+        Screen navHighlight = (cur == Screen.BOOKING || cur == Screen.PAYMENT) ? Screen.FLIGHTS : cur;
+        navButtons.forEach((s, b) -> b.setStyle(s == navHighlight ? navActiveStyle() : navIdleStyle()));
+        for (Node n : navBar.getChildren()) {
+            if (n instanceof Label lbl && !navButtons.containsValue(lbl)) {
+                lbl.setStyle(navIdleStyle());
+            }
+        }
+
+        login.applyTheme(theme);
+        flights.applyTheme(theme);
+        bookingPanel.applyTheme(theme);
+        bookings.applyTheme(theme);
+        admin.applyTheme(theme);
+        for (Node n : paymentHost.getChildren()) {
+            if (n instanceof PaymentPanel pp) {
+                pp.applyTheme(theme);
+            }
+        }
     }
 
     private HBox buildTopBar() {
-        Label brand = new Label("\u2708 AIRLINE RESERVATION");
-        brand.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #D4AF37;");
+        brandLabel.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #D4AF37;");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        userStatus.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #CBD5E1; -fx-padding: 0 92 0 0;");
-        HBox bar = new HBox(10, brand, navBar, spacer, userStatus);
-        bar.setAlignment(Pos.CENTER_LEFT);
-        bar.setPadding(new Insets(10, 16, 10, 16));
-        bar.setStyle("-fx-background-color: #091526; -fx-border-color: #1E324B; -fx-border-width: 0 0 1 0;");
-        return bar;
+
+        themePicker.setValue(Theme.NAVY_GOLD);
+        themePicker.setCursor(Cursor.HAND);
+        themePicker.setPrefWidth(165);
+        themePicker.setOnAction(e -> applyTheme(themePicker.getValue()));
+
+        userStatus.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #CBD5E1; -fx-padding: 0 12 0 0;");
+        topBar = new HBox(10, brandLabel, navBar, spacer, themePicker, userStatus);
+        topBar.setAlignment(Pos.CENTER_LEFT);
+        topBar.setPadding(new Insets(10, 16, 10, 16));
+        topBar.setStyle("-fx-background-color: #091526; -fx-border-color: #1E324B; -fx-border-width: 0 0 1 0;");
+        return topBar;
     }
 
     private void rebuildNav() {
@@ -318,7 +378,7 @@ public class MainFrame extends StackPane {
     private void addNav(String text, Screen screen) {
         Label b = new Label(text);
         b.setCursor(Cursor.HAND);
-        b.setStyle(NAV_IDLE);
+        b.setStyle(navIdleStyle());
         b.setOnMouseClicked(e -> Navigator.goTo(screen));
         navButtons.put(screen, b);
         navBar.getChildren().add(b);
@@ -327,7 +387,7 @@ public class MainFrame extends StackPane {
     private void addSignOut() {
         Label b = new Label("Sign out");
         b.setCursor(Cursor.HAND);
-        b.setStyle(NAV_IDLE);
+        b.setStyle(navIdleStyle());
         b.setOnMouseClicked(e -> signOut());
         navBar.getChildren().add(b);
     }

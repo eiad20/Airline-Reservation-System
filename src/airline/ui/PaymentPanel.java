@@ -288,10 +288,14 @@ public class PaymentPanel extends StackPane {
     private final Pane effectsLayer = new Pane();
     private final StackPane invoiceModalHost = new StackPane();
     private final Rectangle modalBackdrop = new Rectangle();
+    private final VBox invoicePrinterShell = new VBox(0.0);
+    private final Circle printerLed = new Circle(4.5, Color.web("#22C55E"));
+    private final Label printerStatusLbl = new Label("PRINTING RECEIPT\u2026");
     private final VBox invoiceModalCard = new VBox(10.0);
     private final Group paidStamp = buildPaidStamp();
     private final Rectangle invoiceShimmer = new Rectangle(95.0, 48.0);
     private final Label invoiceSubtitle = new Label("-");
+    private final VBox invoiceReceiptBox = new VBox(10.0);
     private final TextArea invoiceReceiptArea = new TextArea();
     private final Pane invoiceBarcodePane = new Pane();
 
@@ -500,6 +504,12 @@ public class PaymentPanel extends StackPane {
 
     public void setOnTopUpSuccess(Runnable onTopUpSuccess) {
         this.onTopUpSuccess = onTopUpSuccess;
+    }
+
+    public void applyTheme(Theme theme) {
+        if (theme != null) {
+            setStyle(theme.rootGradientStyle());
+        }
     }
 
     private boolean isTopUpMode() {
@@ -1373,7 +1383,7 @@ public class PaymentPanel extends StackPane {
         invoiceShimmer.setMouseTransparent(true);
         invoiceShimmer.setVisible(false);
 
-        Label modalTitle = new Label("✈ PAYMENT CONFIRMED · INVOICE");
+        Label modalTitle = new Label("✈ OFFICIAL PAYMENT RECEIPT");
         modalTitle.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #D4AF37;");
         Label closeX = new Label("✕");
         closeX.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #CBD5E1;");
@@ -1387,37 +1397,52 @@ public class PaymentPanel extends StackPane {
         hRow.setPadding(new Insets(0.0, 18.0, 0.0, 18.0));
         modalHeader.getChildren().addAll(invoiceShimmer, hRow);
 
-        invoiceSubtitle.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #334155;");
+        invoiceSubtitle.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #64748B;");
 
-        invoiceReceiptArea.setEditable(false);
-        invoiceReceiptArea.setPrefRowCount(10);
-        invoiceReceiptArea.setWrapText(false);
-        invoiceReceiptArea.setStyle(
-                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; "
-                        + "-fx-control-inner-background: #FFFFFF; -fx-text-fill: #0F172A; "
-                        + "-fx-border-color: #E2D9C2; -fx-border-radius: 8;");
+        invoiceReceiptBox.setStyle(
+                "-fx-background-color: #FFFFFF; -fx-background-radius: 10; "
+                        + "-fx-border-color: #E2D9C2; -fx-border-radius: 10; -fx-border-width: 1.2; "
+                        + "-fx-padding: 16;");
+        invoiceReceiptBox.setMaxWidth(Double.MAX_VALUE);
 
-        StackPane receiptStack = new StackPane(invoiceReceiptArea, paidStamp);
+        StackPane receiptStack = new StackPane(invoiceReceiptBox, paidStamp);
         StackPane.setAlignment(paidStamp, Pos.BOTTOM_RIGHT);
-        StackPane.setMargin(paidStamp, new Insets(0.0, 16.0, 12.0, 0.0));
+        StackPane.setMargin(paidStamp, new Insets(0.0, 14.0, 10.0, 0.0));
 
-        invoiceBarcodePane.setMinSize(340.0, 32.0);
-        invoiceBarcodePane.setPrefSize(340.0, 32.0);
-        invoiceBarcodePane.setMaxSize(340.0, 32.0);
+        invoiceBarcodePane.setMinSize(340.0, 34.0);
+        invoiceBarcodePane.setPrefSize(340.0, 34.0);
+        invoiceBarcodePane.setMaxSize(340.0, 34.0);
 
-        Button doneBtn = new Button("Done");
+        Button doneBtn = new Button("Continue to Boarding Pass  \u2192");
         doneBtn.setStyle(PAY_BTN_STYLE);
+        doneBtn.setMaxWidth(Double.MAX_VALUE);
         doneBtn.setCursor(Cursor.HAND);
         doneBtn.setOnAction(e -> closeInvoiceOverlay());
 
-        VBox modalBody = new VBox(8.0, invoiceSubtitle, receiptStack, invoiceBarcodePane, doneBtn);
+        VBox modalBody = new VBox(12.0, receiptStack, invoiceBarcodePane, invoiceSubtitle, doneBtn);
         modalBody.setAlignment(Pos.CENTER);
-        modalBody.setPadding(new Insets(12.0, 16.0, 14.0, 16.0));
+        modalBody.setPadding(new Insets(14.0, 18.0, 16.0, 18.0));
 
         invoiceModalCard.getChildren().addAll(modalHeader, modalBody);
 
+        // Thermal printer housing at the top of the modal; receipt paper feeds downward out of its slot
+        VBox printerHead = buildReceiptPrinterHead();
+        StackPane paperTray = new StackPane(invoiceModalCard);
+        paperTray.setAlignment(Pos.TOP_CENTER);
+        paperTray.setPadding(new Insets(0.0, 12.0, 14.0, 12.0));
+        Rectangle paperClip = new Rectangle();
+        paperClip.widthProperty().bind(paperTray.widthProperty());
+        paperClip.heightProperty().bind(paperTray.heightProperty().add(40.0));
+        paperTray.setClip(paperClip);
+
+        invoicePrinterShell.getChildren().setAll(printerHead, paperTray);
+        invoicePrinterShell.setAlignment(Pos.TOP_CENTER);
+        invoicePrinterShell.setMaxWidth(520.0);
+        invoicePrinterShell.setMaxHeight(USE_PREF_SIZE);
+        invoicePrinterShell.addEventHandler(MouseEvent.MOUSE_CLICKED, MouseEvent::consume);
+
         // scrollable host lets the invoice modal still fit cleanly even inside short windows
-        StackPane modalCenter = new StackPane(invoiceModalCard);
+        StackPane modalCenter = new StackPane(invoicePrinterShell);
         modalCenter.setAlignment(Pos.CENTER);
         modalCenter.setPadding(new Insets(12.0));
         modalCenter.setPickOnBounds(false);
@@ -1437,6 +1462,42 @@ public class PaymentPanel extends StackPane {
         invoiceModalHost.getChildren().addAll(modalBackdrop, modalScroll);
         invoiceModalHost.setVisible(false);
         invoiceModalHost.setPickOnBounds(true);
+    }
+
+    private VBox buildReceiptPrinterHead() {
+        Label brand = new Label("AIRLINE THERMAL PRINTER \u00B7 T-800");
+        brand.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 10px; "
+                + "-fx-font-weight: bold; -fx-text-fill: #94A3B8;");
+
+        printerLed.setEffect(new DropShadow(8.0, Color.web("#22C55E")));
+        printerStatusLbl.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 10px; "
+                + "-fx-font-weight: bold; -fx-text-fill: #86EFAC;");
+
+        Region sp = new Region();
+        HBox.setHgrow(sp, Priority.ALWAYS);
+        HBox topRow = new HBox(8.0, brand, sp, printerLed, printerStatusLbl);
+        topRow.setAlignment(Pos.CENTER_LEFT);
+        topRow.setPadding(new Insets(10.0, 16.0, 8.0, 16.0));
+
+        // Dark recessed paper exit slot
+        Region slot = new Region();
+        slot.setPrefHeight(9.0);
+        slot.setMaxWidth(Double.MAX_VALUE);
+        slot.setStyle("-fx-background-color: #020617; -fx-background-radius: 5; "
+                + "-fx-border-color: #334155; -fx-border-radius: 5; -fx-border-width: 1;");
+        HBox slotWrap = new HBox(slot);
+        HBox.setHgrow(slot, Priority.ALWAYS);
+        slotWrap.setPadding(new Insets(0.0, 14.0, 10.0, 14.0));
+
+        VBox head = new VBox(0.0, topRow, slotWrap);
+        head.setMinWidth(504.0);
+        head.setPrefWidth(504.0);
+        head.setMaxWidth(504.0);
+        head.setStyle("-fx-background-color: linear-gradient(to bottom, #1E293B, #0F172A); "
+                + "-fx-background-radius: 14; -fx-border-color: #334155; -fx-border-radius: 14; "
+                + "-fx-border-width: 1.4;");
+        head.setEffect(new DropShadow(22.0, 0.0, 8.0, Color.rgb(0, 0, 0, 0.50)));
+        return head;
     }
 
     private void handlePayAction() {
@@ -2339,45 +2400,72 @@ public class PaymentPanel extends StackPane {
     }
 
     private void openInvoiceOverlay(Invoice invoice) {
+        Booking b = invoice.getBooking();
+        Flight f = b.getFlight();
+        Seat s = b.getSeat();
+        Passenger p = b.getPassenger();
+        Payment pay = invoice.getPayment();
+
         invoiceSubtitle.setText(String.format(
                 Locale.ROOT,
-                "Booking %s  ·  Payment %s (%s)  ·  %s",
-                invoice.getBooking().getBookingId(),
-                invoice.getPayment().getPaymentId(),
-                invoice.getPayment().getPaymentType(),
-                formatMoney(invoice.getTotalAmount())));
+                "Ref %s  \u00B7  Issued %s",
+                pay.getPaymentId(),
+                invoice.getIssuedAt().format(DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", Locale.ENGLISH))));
         invoiceReceiptArea.setText(invoice.formatReceipt());
+        populateInvoiceReceiptCard(invoice, b, f, s, p, pay);
         drawBarcode(invoiceBarcodePane,
-                invoice.getPayment().getPaymentId() + invoice.getBooking().getBookingId(),
-                340.0, 32.0);
+                pay.getPaymentId() + b.getBookingId(),
+                340.0, 34.0);
 
         invoiceModalOpen = true;
         invoiceModalHost.setVisible(true);
 
         modalBackdrop.setOpacity(0.0);
-        invoiceModalCard.setOpacity(0.0);
-        invoiceModalCard.setTranslateY(46.0);
-        invoiceModalCard.setScaleX(0.90);
-        invoiceModalCard.setScaleY(0.90);
+        invoicePrinterShell.setOpacity(0.0);
+        invoicePrinterShell.setScaleX(0.95);
+        invoicePrinterShell.setScaleY(0.95);
+
+        // Start receipt tucked inside the printer slot above the clip boundary
+        invoiceModalCard.setOpacity(1.0);
+        invoiceModalCard.setScaleX(1.0);
+        invoiceModalCard.setScaleY(1.0);
+        invoiceModalCard.setTranslateY(-520.0);
+        printerLed.setFill(Color.web("#F59E0B"));
+        printerStatusLbl.setText("PRINTING RECEIPT\u2026");
+        printerStatusLbl.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 10px; "
+                + "-fx-font-weight: bold; -fx-text-fill: #FDE68A;");
 
         paidStamp.setOpacity(0.0);
         paidStamp.setScaleX(1.9);
         paidStamp.setScaleY(1.9);
 
-        FadeTransition bgIn = new FadeTransition(Duration.millis(220.0), modalBackdrop);
+        FadeTransition bgIn = new FadeTransition(Duration.millis(200.0), modalBackdrop);
         bgIn.setToValue(BACKDROP_OPACITY);
 
-        FadeTransition cardIn = new FadeTransition(Duration.millis(220.0), invoiceModalCard);
-        cardIn.setToValue(1.0);
+        FadeTransition shellIn = new FadeTransition(Duration.millis(200.0), invoicePrinterShell);
+        shellIn.setToValue(1.0);
+        ScaleTransition shellPop = new ScaleTransition(Duration.millis(200.0), invoicePrinterShell);
+        shellPop.setToX(1.0);
+        shellPop.setToY(1.0);
+        shellPop.setInterpolator(Interpolator.EASE_OUT);
 
-        TranslateTransition cardUp = new TranslateTransition(Duration.millis(220.0), invoiceModalCard);
-        cardUp.setToY(0.0);
-        cardUp.setInterpolator(Interpolator.EASE_OUT);
-
-        ScaleTransition cardPop = new ScaleTransition(Duration.millis(220.0), invoiceModalCard);
-        cardPop.setToX(1.0);
-        cardPop.setToY(1.0);
-        cardPop.setInterpolator(Interpolator.EASE_OUT);
+        // Stepped thermal-printer paper feed out of the slot (feels like a real receipt printer!)
+        Timeline paperFeed = new Timeline(
+                new KeyFrame(Duration.millis(0), new KeyValue(invoiceModalCard.translateYProperty(), -520.0)),
+                new KeyFrame(Duration.millis(180), new KeyValue(invoiceModalCard.translateYProperty(), -385.0, Interpolator.EASE_OUT)),
+                new KeyFrame(Duration.millis(230), new KeyValue(invoiceModalCard.translateYProperty(), -385.0)),
+                new KeyFrame(Duration.millis(430), new KeyValue(invoiceModalCard.translateYProperty(), -220.0, Interpolator.EASE_OUT)),
+                new KeyFrame(Duration.millis(485), new KeyValue(invoiceModalCard.translateYProperty(), -220.0)),
+                new KeyFrame(Duration.millis(700), new KeyValue(invoiceModalCard.translateYProperty(), -65.0, Interpolator.EASE_OUT)),
+                new KeyFrame(Duration.millis(750), new KeyValue(invoiceModalCard.translateYProperty(), -65.0)),
+                new KeyFrame(Duration.millis(920), new KeyValue(invoiceModalCard.translateYProperty(), 0.0, Interpolator.EASE_OUT))
+        );
+        paperFeed.setOnFinished(e -> {
+            printerLed.setFill(Color.web("#22C55E"));
+            printerStatusLbl.setText("RECEIPT READY");
+            printerStatusLbl.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 10px; "
+                    + "-fx-font-weight: bold; -fx-text-fill: #86EFAC;");
+        });
 
         // shimmer across invoice header + slamming green PAID ink stamp
         invoiceShimmer.setTranslateX(-120.0);
@@ -2399,9 +2487,117 @@ public class PaymentPanel extends StackPane {
         stampFade.setToValue(0.90);
 
         SequentialTransition seq = new SequentialTransition(
-                new ParallelTransition(bgIn, cardIn, cardUp, cardPop),
+                new ParallelTransition(bgIn, shellIn, shellPop),
+                paperFeed,
                 new ParallelTransition(shimmer, stampSlam, stampFade));
         seq.play();
+    }
+
+    private void populateInvoiceReceiptCard(
+            Invoice invoice, Booking b, Flight f, Seat s, Passenger p, Payment pay) {
+        invoiceReceiptBox.getChildren().clear();
+
+        // Hero route strip (ORIGIN --- ✈ --- DEST)
+        Label origLbl = new Label(f.getOrigin());
+        origLbl.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #0F2347;");
+        Label destLbl = new Label(f.getDestination());
+        destLbl.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #0F2347;");
+
+        Region dashL = new Region();
+        dashL.setPrefHeight(1.5);
+        dashL.setStyle("-fx-border-color: #D4AF37; -fx-border-width: 0 0 1.5 0; -fx-border-style: dashed;");
+        HBox.setHgrow(dashL, Priority.ALWAYS);
+
+        Label planeGlyph = new Label("  \u2708  ");
+        planeGlyph.setStyle("-fx-font-size: 14px; -fx-text-fill: #B8922E;");
+
+        Region dashR = new Region();
+        dashR.setPrefHeight(1.5);
+        dashR.setStyle("-fx-border-color: #D4AF37; -fx-border-width: 0 0 1.5 0; -fx-border-style: dashed;");
+        HBox.setHgrow(dashR, Priority.ALWAYS);
+
+        HBox routeHero = new HBox(8.0, origLbl, dashL, planeGlyph, dashR, destLbl);
+        routeHero.setAlignment(Pos.CENTER);
+
+        Label flightSub = new Label(String.format(
+                Locale.ROOT, "%s (%s)  \u00B7  Seat %s (%s)",
+                f.getFlightId(), f.getAirline().getName(), s.getSeatNumber(), s.getSeatClass()));
+        flightSub.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #475569;");
+        VBox heroBox = new VBox(2.0, routeHero, flightSub);
+        heroBox.setAlignment(Pos.CENTER);
+
+        // Cream metadata grid
+        String methodText = pay instanceof CreditCardPayment cc
+                ? cc.getCardNetwork().name() + " " + cc.getMaskedCardNumber()
+                : pay.getPaymentType();
+
+        HBox metaRow1 = new HBox(12.0,
+                invoiceMetaCell("PASSENGER", p.getName() + " (" + p.getRole() + ")"),
+                invoiceMetaCell("BOOKING ID", b.getBookingId()));
+        HBox metaRow2 = new HBox(12.0,
+                invoiceMetaCell("PAYMENT METHOD", methodText),
+                invoiceMetaCell("STATUS", pay.getStatus().name()));
+        VBox metaCard = new VBox(8.0, metaRow1, metaRow2);
+        metaCard.setStyle("-fx-background-color: #F7F1E2; -fx-background-radius: 8; "
+                + "-fx-border-color: #E2D9C2; -fx-border-radius: 8; -fx-padding: 10 12 10 12;");
+
+        // Perforated gold divider
+        Region divider = new Region();
+        divider.setPrefHeight(2.0);
+        divider.setStyle("-fx-border-color: #D4AF37; -fx-border-width: 0 0 1.2 0; -fx-border-style: dashed;");
+
+        // Fare breakdown rows
+        VBox fareRows = new VBox(5.0,
+                invoiceFareRow("Base Flight Fare", formatMoney(invoice.getBaseFlightPrice()), "#334155"),
+                invoiceFareRow(
+                        String.format(Locale.ROOT, "Seat Class (\u00D7%.2f)", invoice.getSeatMultiplier()),
+                        formatMoney(invoice.getSubtotalBeforeDiscount()), "#334155"),
+                invoiceFareRow(
+                        String.format(Locale.ROOT, "Tier Discount (%.0f%%)", invoice.getDiscountRate() * 100.0),
+                        "-" + formatMoney(invoice.getDiscountAmount()),
+                        invoice.getDiscountAmount() > 0 ? "#166534" : "#64748B"),
+                invoiceFareRow("Airport & Service Fee", formatMoney(invoice.getServiceFee()), "#334155"));
+
+        Region totalRule = new Region();
+        totalRule.setPrefHeight(1.0);
+        totalRule.setStyle("-fx-background-color: #E2D9C2;");
+
+        Label totalKey = new Label("TOTAL PAID");
+        totalKey.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #0F2347;");
+        Label totalVal = new Label(formatMoney(invoice.getTotalAmount()));
+        totalVal.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 18px; "
+                + "-fx-font-weight: bold; -fx-text-fill: #0F2347;");
+        Region tSpacer = new Region();
+        HBox.setHgrow(tSpacer, Priority.ALWAYS);
+        HBox totalRow = new HBox(8.0, totalKey, tSpacer, totalVal);
+        totalRow.setAlignment(Pos.CENTER_LEFT);
+        totalRow.setPadding(new Insets(2.0, 0.0, 0.0, 0.0));
+
+        invoiceReceiptBox.getChildren().addAll(heroBox, metaCard, divider, fareRows, totalRule, totalRow);
+    }
+
+    private static VBox invoiceMetaCell(String label, String value) {
+        Label k = new Label(label);
+        k.setStyle("-fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: #64748B;");
+        Label v = new Label(value);
+        v.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #0F2347;");
+        VBox box = new VBox(2.0, k, v);
+        HBox.setHgrow(box, Priority.ALWAYS);
+        box.setMaxWidth(Double.MAX_VALUE);
+        return box;
+    }
+
+    private static HBox invoiceFareRow(String label, String amount, String valColor) {
+        Label k = new Label(label);
+        k.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #475569;");
+        Label v = new Label(amount);
+        v.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 12px; "
+                + "-fx-font-weight: bold; -fx-text-fill: " + valColor + ";");
+        Region sp = new Region();
+        HBox.setHgrow(sp, Priority.ALWAYS);
+        HBox row = new HBox(8.0, k, sp, v);
+        row.setAlignment(Pos.CENTER_LEFT);
+        return row;
     }
 
     private void closeInvoiceOverlay() {
@@ -2410,12 +2606,12 @@ public class PaymentPanel extends StackPane {
         }
         FadeTransition bgOut = new FadeTransition(Duration.millis(170.0), modalBackdrop);
         bgOut.setToValue(0.0);
-        FadeTransition cardOut = new FadeTransition(Duration.millis(170.0), invoiceModalCard);
-        cardOut.setToValue(0.0);
+        FadeTransition shellOut = new FadeTransition(Duration.millis(170.0), invoicePrinterShell);
+        shellOut.setToValue(0.0);
         TranslateTransition cardDown = new TranslateTransition(Duration.millis(170.0), invoiceModalCard);
         cardDown.setToY(32.0);
 
-        ParallelTransition close = new ParallelTransition(bgOut, cardOut, cardDown);
+        ParallelTransition close = new ParallelTransition(bgOut, shellOut, cardDown);
         close.setOnFinished(e -> {
             invoiceModalHost.setVisible(false);
             invoiceModalOpen = false;

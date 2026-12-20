@@ -13,11 +13,16 @@ import java.util.TreeSet;
 import java.util.function.Consumer;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
 import javafx.animation.ParallelTransition;
 import javafx.animation.PauseTransition;
 import javafx.animation.ScaleTransition;
 import javafx.animation.SequentialTransition;
+import javafx.animation.Timeline;
 import javafx.animation.TranslateTransition;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -235,10 +240,14 @@ public class MyBookingsPanel extends StackPane {
                     + "-fx-border-radius: 7; -fx-border-width: 1;";
 
     private final BookingService bookingService;
+    private final VBox contentBox = new VBox(14.0);
+    private final Label titleLabel = new Label("My Bookings");
     private final Label subtitleLabel = new Label();
     private final Label statusBanner = new Label();
     private final Button addFundsBtn = new Button("+ Add Funds");
+    private final Button refreshBtn = new Button("Refresh");
     private final VBox listContainer = new VBox(12.0);
+    private final ScrollPane scrollPane = new ScrollPane(listContainer);
     private final StackPane modalHost = new StackPane();
     private final Rectangle modalBackdrop = new Rectangle();
 
@@ -258,12 +267,10 @@ public class MyBookingsPanel extends StackPane {
     public MyBookingsPanel(BookingService bookingService) {
         this.bookingService = Objects.requireNonNull(bookingService, "BookingService cannot be null.");
 
-        VBox content = new VBox(14.0);
-        content.setStyle(ROOT_STYLE);
-        content.setPadding(new Insets(24.0, 28.0, 24.0, 28.0));
+        contentBox.setStyle(ROOT_STYLE);
+        contentBox.setPadding(new Insets(24.0, 28.0, 24.0, 28.0));
 
-        Label title = new Label("My Bookings");
-        title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #F8FAFC;");
+        titleLabel.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #F8FAFC;");
         subtitleLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #CBD5E1;");
 
         addFundsBtn.setStyle(
@@ -272,14 +279,13 @@ public class MyBookingsPanel extends StackPane {
         addFundsBtn.setCursor(Cursor.HAND);
         addFundsBtn.setOnAction(e -> openDepositOverlay());
 
-        Button refreshBtn = new Button("Refresh");
         refreshBtn.setStyle(PRIMARY_BTN);
         refreshBtn.setCursor(Cursor.HAND);
         refreshBtn.setOnAction(e -> refresh());
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox header = new HBox(10.0, new VBox(3.0, title, subtitleLabel), spacer, addFundsBtn, refreshBtn);
+        HBox header = new HBox(10.0, new VBox(3.0, titleLabel, subtitleLabel), spacer, addFundsBtn, refreshBtn);
         header.setAlignment(Pos.CENTER_LEFT);
 
         statusBanner.setMaxWidth(Double.MAX_VALUE);
@@ -287,12 +293,11 @@ public class MyBookingsPanel extends StackPane {
         hideBanner();
 
         listContainer.setPadding(new Insets(4.0, 4.0, 12.0, 4.0));
-        ScrollPane scroll = new ScrollPane(listContainer);
-        scroll.setFitToWidth(true);
-        scroll.setStyle("-fx-background: #0B1626; -fx-background-color: transparent;");
-        VBox.setVgrow(scroll, Priority.ALWAYS);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setStyle("-fx-background: #0B1626; -fx-background-color: transparent;");
+        VBox.setVgrow(scrollPane, Priority.ALWAYS);
 
-        content.getChildren().addAll(header, statusBanner, scroll);
+        contentBox.getChildren().addAll(header, statusBanner, scrollPane);
 
         modalBackdrop.widthProperty().bind(widthProperty());
         modalBackdrop.heightProperty().bind(heightProperty());
@@ -303,7 +308,7 @@ public class MyBookingsPanel extends StackPane {
         modalHost.setVisible(false);
         modalHost.setPickOnBounds(true);
 
-        getChildren().addAll(content, modalHost);
+        getChildren().addAll(contentBox, modalHost);
 
         escFilter = event -> {
             if (event.getCode() == KeyCode.ESCAPE && modalOpen) {
@@ -342,6 +347,19 @@ public class MyBookingsPanel extends StackPane {
      */
     public void setOnWalletChanged(Runnable onWalletChanged) {
         this.onWalletChanged = onWalletChanged;
+    }
+
+    public void applyTheme(Theme theme) {
+        if (theme == null) return;
+        contentBox.setStyle("-fx-background-color: " + theme.bg + ";");
+        scrollPane.setStyle("-fx-background: " + theme.bg + "; -fx-background-color: transparent;");
+        titleLabel.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: " + theme.textPrimary + ";");
+        subtitleLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: " + theme.textMuted + ";");
+        addFundsBtn.setStyle("-fx-background-color: " + theme.accent + "; -fx-text-fill: " + theme.accentText
+                + "; -fx-font-weight: bold; -fx-font-size: 11.5px; -fx-background-radius: 7; -fx-padding: 7 14 7 14;");
+        refreshBtn.setStyle("-fx-background-color: " + theme.surfaceAlt + "; -fx-text-fill: " + theme.textPrimary
+                + "; -fx-border-color: " + theme.border + "; -fx-border-radius: 7; -fx-font-weight: bold; "
+                + "-fx-font-size: 11.5px; -fx-background-radius: 7; -fx-padding: 7 14 7 14;");
     }
 
     /**
@@ -869,7 +887,8 @@ public class MyBookingsPanel extends StackPane {
         StackPane summaryStack = new StackPane(summaryBox, cancelledStamp);
 
         Label warningNote = new Label("Seat " + safe(item.getSeatNumber())
-                + " will be released immediately and this booking will be marked CANCELLED.");
+                + " will be released immediately and this booking will be marked CANCELLED. "
+                + "Press and hold the button below to confirm.");
         warningNote.setWrapText(true);
         warningNote.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #475569;");
 
@@ -878,10 +897,7 @@ public class MyBookingsPanel extends StackPane {
         keepBtn.setCursor(Cursor.HAND);
         keepBtn.setOnAction(e -> closeModal());
 
-        Button confirmCancelBtn = new Button("Confirm Cancellation");
-        confirmCancelBtn.setStyle(DANGER_SOLID_BTN);
-        confirmCancelBtn.setCursor(Cursor.HAND);
-        confirmCancelBtn.setOnAction(e -> {
+        StackPane holdToCancelBtn = buildHoldToCancelButton(keepBtn, () -> {
             if (modalAnimating) {
                 return;
             }
@@ -895,7 +911,6 @@ public class MyBookingsPanel extends StackPane {
 
             modalAnimating = true;
             keepBtn.setDisable(true);
-            confirmCancelBtn.setDisable(true);
 
             cancelledStamp.setVisible(true);
             cancelledStamp.setScaleX(1.9);
@@ -928,11 +943,138 @@ public class MyBookingsPanel extends StackPane {
 
         Region fSpacer = new Region();
         HBox.setHgrow(fSpacer, Priority.ALWAYS);
-        HBox footer = new HBox(10.0, fSpacer, keepBtn, confirmCancelBtn);
+        HBox footer = new HBox(10.0, fSpacer, keepBtn, holdToCancelBtn);
         footer.setAlignment(Pos.CENTER_RIGHT);
 
         card.getChildren().addAll(header, summaryStack, warningNote, footer);
         openModalCard(card);
+    }
+
+    /**
+     * Interactive hold-to-confirm pill: press and hold for ~1.1s to fill the crimson bar and trigger cancellation.
+     * Releasing early smoothly rewinds so accidental clicks never cancel a booking.
+     */
+    private StackPane buildHoldToCancelButton(Button keepBtn, Runnable onConfirmed) {
+        final double btnW = 205.0;
+        final double btnH = 38.0;
+        final double holdMs = 1100.0;
+
+        StackPane holder = new StackPane();
+        holder.setMinSize(btnW, btnH);
+        holder.setPrefSize(btnW, btnH);
+        holder.setMaxSize(btnW, btnH);
+        holder.setCursor(Cursor.HAND);
+        holder.setStyle(
+                "-fx-background-color: #FEE2E2; -fx-background-radius: 9; "
+                        + "-fx-border-color: #DC2626; -fx-border-radius: 9; -fx-border-width: 1.4;");
+
+        Rectangle fillBar = new Rectangle(0.0, btnH);
+        fillBar.setFill(Color.web("#B91C1C"));
+        StackPane.setAlignment(fillBar, Pos.CENTER_LEFT);
+
+        Rectangle outerClip = new Rectangle(btnW, btnH);
+        outerClip.setArcWidth(16.0);
+        outerClip.setArcHeight(16.0);
+
+        StackPane fillLayer = new StackPane(fillBar);
+        fillLayer.setMinSize(btnW, btnH);
+        fillLayer.setPrefSize(btnW, btnH);
+        fillLayer.setMaxSize(btnW, btnH);
+        fillLayer.setClip(outerClip);
+        fillLayer.setMouseTransparent(true);
+
+        Label baseText = new Label("Hold to Cancel");
+        baseText.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #991B1B;");
+        baseText.setMouseTransparent(true);
+
+        Label whiteText = new Label("Hold to Cancel");
+        whiteText.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF;");
+        whiteText.setMouseTransparent(true);
+
+        // Clip white text to the exact moving fill width for a seamless color-invert sweep
+        Rectangle textClip = new Rectangle(0.0, btnH);
+        StackPane whiteTextLayer = new StackPane(whiteText);
+        whiteTextLayer.setMinSize(btnW, btnH);
+        whiteTextLayer.setPrefSize(btnW, btnH);
+        whiteTextLayer.setMaxSize(btnW, btnH);
+        whiteTextLayer.setClip(textClip);
+        whiteTextLayer.setMouseTransparent(true);
+
+        holder.getChildren().addAll(fillLayer, baseText, whiteTextLayer);
+
+        DoubleProperty progress = new SimpleDoubleProperty(0.0);
+        progress.addListener((obs, oldV, newV) -> {
+            double p = Math.max(0.0, Math.min(1.0, newV.doubleValue()));
+            double w = p * btnW;
+            fillBar.setWidth(w);
+            textClip.setWidth(w);
+            if (p <= 0.01) {
+                baseText.setText("Hold to Cancel");
+                whiteText.setText("Hold to Cancel");
+            } else if (p < 0.99) {
+                String txt = "Keep Holding\u2026 " + (int) Math.round(p * 100.0) + "%";
+                baseText.setText(txt);
+                whiteText.setText(txt);
+            } else {
+                baseText.setText("Cancelling\u2026");
+                whiteText.setText("Cancelling\u2026");
+            }
+        });
+
+        final Timeline[] activeAnim = new Timeline[1];
+        final boolean[] triggered = {false};
+
+        Runnable rewind = () -> {
+            if (triggered[0]) return;
+            if (activeAnim[0] != null) activeAnim[0].stop();
+            ScaleTransition scaleBack = new ScaleTransition(Duration.millis(140.0), holder);
+            scaleBack.setToX(1.0);
+            scaleBack.setToY(1.0);
+            scaleBack.play();
+
+            double cur = progress.get();
+            if (cur <= 0.0) return;
+            Timeline back = new Timeline(new KeyFrame(
+                    Duration.millis(Math.max(90.0, cur * 220.0)),
+                    new KeyValue(progress, 0.0, Interpolator.EASE_OUT)));
+            activeAnim[0] = back;
+            back.play();
+        };
+
+        holder.setOnMousePressed(e -> {
+            if (triggered[0] || modalAnimating || !e.isPrimaryButtonDown()) return;
+            if (activeAnim[0] != null) activeAnim[0].stop();
+
+            ScaleTransition pressScale = new ScaleTransition(Duration.millis(120.0), holder);
+            pressScale.setToX(0.97);
+            pressScale.setToY(0.97);
+            pressScale.play();
+
+            double remaining = Math.max(80.0, (1.0 - progress.get()) * holdMs);
+            Timeline fill = new Timeline(new KeyFrame(
+                    Duration.millis(remaining),
+                    new KeyValue(progress, 1.0, Interpolator.LINEAR)));
+            fill.setOnFinished(ev -> {
+                if (triggered[0]) return;
+                triggered[0] = true;
+                holder.setDisable(true);
+                keepBtn.setDisable(true);
+                ScaleTransition pop = new ScaleTransition(Duration.millis(110.0), holder);
+                pop.setToX(1.03);
+                pop.setToY(1.03);
+                pop.setAutoReverse(true);
+                pop.setCycleCount(2);
+                pop.setOnFinished(done -> onConfirmed.run());
+                pop.play();
+            });
+            activeAnim[0] = fill;
+            fill.play();
+        });
+
+        holder.setOnMouseReleased(e -> rewind.run());
+        holder.setOnMouseExited(e -> rewind.run());
+
+        return holder;
     }
 
     private void openModalCard(VBox card) {

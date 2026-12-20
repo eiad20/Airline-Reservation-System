@@ -1,24 +1,40 @@
 /* Shared Airline Reservation System stylesheet (Module 3 owns, shared with M1–M5).
-   Matches the navy (#0B1626 / #0F2347), ivory (#FDFBF7), and gold (#D4AF37) palette. */
+   Uses JavaFX looked-up color tokens so live themes update tables, lists, and inputs cleanly. */
 
-.table-view { -fx-background-color: #13233A; -fx-control-inner-background: #13233A; -fx-control-inner-background-alt: #172A44; -fx-table-cell-border-color: #1E324B; }
-.table-view .column-header-background, .table-view .column-header, .table-view .filler { -fx-background-color: #091526; }
-.table-view .column-header { -fx-border-color: #1E324B; -fx-border-width: 0 1 1 0; }
-.table-view .column-header .label { -fx-text-fill: #D4AF37; -fx-font-weight: bold; }
-.table-row-cell .text, .table-cell { -fx-text-fill: #F8FAFC; }
-.table-row-cell:selected { -fx-background-color: #D4AF37; }
-.table-row-cell:selected .table-cell { -fx-text-fill: #0B1626; }
-.tab-pane .tab-header-background { -fx-background-color: #091526; }
-.tab-pane .tab { -fx-background-color: #13233A; }
-.tab-pane .tab:selected { -fx-background-color: #D4AF37; }
-.tab-pane .tab .tab-label { -fx-text-fill: #CBD5E1; }
-.tab-pane .tab:selected .tab-label { -fx-text-fill: #0B1626; -fx-font-weight: bold; }
-.tab-pane > .tab-content-area { -fx-background-color: #0B1626; }
-.list-view { -fx-background-color: #13233A; -fx-control-inner-background: #13233A; }
-.list-cell { -fx-text-fill: #F8FAFC; }
-.list-cell:filled:selected { -fx-background-color: #D4AF37; -fx-text-fill: #0B1626; }
-.combo-box, .date-picker { -fx-background-color: #13233A; }
-.combo-box .list-cell, .date-picker .text-field { -fx-text-fill: #F8FAFC; -fx-background-color: transparent; }
+.root {
+    -app-bg: #0B1626;
+    -app-topbar: #091526;
+    -app-surface: #0F1D32;
+    -app-surface-alt: #13233A;
+    -app-surface-alt2: #172A44;
+    -app-border: #1E324B;
+    -app-accent: #D4AF37;
+    -app-accent-text: #0B1626;
+    -app-text: #F8FAFC;
+    -app-text-muted: #94A3B8;
+}
+
+.table-view { -fx-background-color: -app-surface-alt; -fx-control-inner-background: -app-surface-alt; -fx-control-inner-background-alt: -app-surface-alt2; -fx-table-cell-border-color: -app-border; }
+.table-view .column-header-background, .table-view .column-header, .table-view .filler { -fx-background-color: -app-topbar; }
+.table-view .column-header { -fx-border-color: -app-border; -fx-border-width: 0 1 1 0; }
+.table-view .column-header .label { -fx-text-fill: -app-accent; -fx-font-weight: bold; }
+.table-row-cell .text, .table-cell { -fx-text-fill: -app-text; }
+.table-row-cell:selected { -fx-background-color: -app-accent; }
+.table-row-cell:selected .table-cell, .table-row-cell:selected .text { -fx-text-fill: -app-accent-text; -fx-fill: -app-accent-text; }
+.tab-pane .tab-header-background { -fx-background-color: -app-topbar; }
+.tab-pane .tab { -fx-background-color: -app-surface-alt; }
+.tab-pane .tab:selected { -fx-background-color: -app-accent; }
+.tab-pane .tab .tab-label { -fx-text-fill: -app-text-muted; }
+.tab-pane .tab:selected .tab-label { -fx-text-fill: -app-accent-text; -fx-font-weight: bold; }
+.tab-pane > .tab-content-area { -fx-background-color: -app-bg; }
+.list-view { -fx-background-color: -app-surface-alt; -fx-control-inner-background: -app-surface-alt; }
+.list-cell { -fx-text-fill: -app-text; }
+.list-cell:filled:selected { -fx-background-color: -app-accent; -fx-text-fill: -app-accent-text; }
+.combo-box, .date-picker { -fx-background-color: -app-surface-alt; -fx-border-color: -app-border; -fx-border-radius: 7; -fx-background-radius: 7; }
+.combo-box .list-cell, .date-picker .text-field { -fx-text-fill: -app-text; -fx-background-color: transparent; }
+.combo-box-popup .list-view { -fx-background-color: -app-surface-alt; -fx-border-color: -app-border; }
+.combo-box-popup .list-cell { -fx-background-color: -app-surface-alt; -fx-text-fill: -app-text; }
+.combo-box-popup .list-cell:hover { -fx-background-color: -app-accent; -fx-text-fill: -app-accent-text; }
 
 /* ---------- Module 3: Cinema-style seat styles ----------
    Convention requested by product owner:
