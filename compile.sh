@@ -33,10 +33,14 @@ if [ "${1:-}" = "--tests" ]; then
     echo "compiling tests..."
     rm -rf out-test
     mkdir -p out-test
+    case "$(uname -s)" in
+        MINGW*|MSYS*|CYGWIN*) CP_SEP=';' ;;
+        *) CP_SEP=':' ;;
+    esac
     javac \
         --module-path "$JAVAFX_LIB" \
         --add-modules javafx.controls,javafx.graphics,javafx.base \
-        -cp "out:lib/junit-platform-console-standalone-1.11.4.jar" \
+        -cp "out${CP_SEP}lib/junit-platform-console-standalone-1.11.4.jar" \
         -d out-test \
         $(find test -name '*.java')
 fi

@@ -46,7 +46,7 @@ Airline-Reservation-System/
 │       ├── util/                     # SortUtils, IdGenerator
 │       ├── preview/                  # Live RadarView, PassportCover/Overlay, Stamps, world maps
 │       └── ui/                       # MainFrame, Theme, Login/Flights/Booking/Payment/Bookings/Admin panels
-├── test/                             # JUnit 5 test suite (192 tests across all 5 modules)
+├── test/                             # JUnit 5 test suite (191 tests across all 5 modules)
 ├── data/                             # Auto-generated CSV persistence files (gitignored)
 ├── docs/                             # Design specs & module handoff guides
 └── lib/                              # JUnit 5 standalone console runner
@@ -79,9 +79,9 @@ JAVAFX_LIB=/path/to/javafx-sdk/lib ./run.sh test   # compile and run the JUnit 5
 
 ### Windows (PowerShell)
 ```powershell
-$javac = "C:\Users\ziads\.jdks\openjdk-27.0.1.1\bin\javac.exe"
-$java  = "C:\Users\ziads\.jdks\openjdk-27.0.1.1\bin\java.exe"
-$jfx   = "G:\javafx-sdk-27.0.1.1\lib"
+$javac = "<path-to-jdk>\bin\javac.exe"
+$java  = "<path-to-jdk>\bin\java.exe"
+$jfx   = "<path-to-javafx-sdk>\lib"
 $out   = "out\production\Airline-Reservation-System"
 
 New-Item -ItemType Directory -Force -Path $out | Out-Null
@@ -395,10 +395,11 @@ namespace app_and_ui_M5 {
   class Screen {
     <<enumeration>>
     LOGIN
-    FLIGHT_SEARCH
+    RADAR
+    FLIGHTS
     BOOKING
+    BOOKINGS
     PAYMENT
-    MY_BOOKINGS
     ADMIN
   }
   class MainFrame
@@ -408,7 +409,7 @@ namespace app_and_ui_M5 {
   }
   class AdminPanel
   class RadarView
-  class FlightSearchPanel
+  class FlightsPanel
   class LoginPanel
   class MyBookingsPanel
   class BookingPanel
@@ -511,21 +512,21 @@ ReservationSystem o-- BookingManager
 ReservationSystem o-- PaymentManager
 MainFrame --> Navigator
 Navigator --> Screen
-MainFrame o-- FlightSearchPanel
+MainFrame o-- FlightsPanel
+MainFrame o-- RadarView
 MainFrame o-- LoginPanel
 MainFrame o-- MyBookingsPanel
 MainFrame o-- BookingPanel
 MainFrame o-- PaymentPanel
 MainFrame o-- AdminPanel
 BookingPanel ..> TicketView
-AdminPanel ..> RadarView
-FlightSearchPanel ..> UiErrors
+FlightsPanel ..> UiErrors
 LoginPanel ..> UiErrors
 MyBookingsPanel ..> UiErrors
 BookingPanel ..> UiErrors
 PaymentPanel ..> UiErrors
 AdminPanel ..> UiErrors
-FlightSearchPanel ..> ReservationSystem
+FlightsPanel ..> ReservationSystem
 LoginPanel ..> ReservationSystem
 MyBookingsPanel ..> ReservationSystem
 BookingPanel ..> ReservationSystem

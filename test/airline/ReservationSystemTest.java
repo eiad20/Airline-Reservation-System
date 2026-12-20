@@ -87,7 +87,7 @@ class ReservationSystemTest {
     }
 
     @Test
-    void cancelBooking_refundsCashPaymentToWallet_andFrequentFlyerEarnsMiles() throws Exception {
+    void cancelBooking_refundsCashPaymentToWallet_andReversesFrequentFlyerMiles() throws Exception {
         double before = sara.getWalletBalance();
         Booking b = rs.bookAndPay(sara, "FL-1003", "16A", new CashPayment(sara));
         double paidAmount = rs.getPaymentManager().findByBookingId(b.getBookingId()).getAmount();
@@ -96,7 +96,22 @@ class ReservationSystemTest {
 
         airline.users.FrequentFlyer omar = (airline.users.FrequentFlyer) rs.getUserManager().findById("PS-2002");
         int milesBefore = omar.getMiles();
-        rs.bookAndPay(omar, "FL-1003", "16B", new CashPayment(omar));
+        Booking omarBooking = rs.bookAndPay(omar, "FL-1003", "16B", new CashPayment(omar));
         assertTrue(omar.getMiles() > milesBefore);
+        rs.cancelBooking(omarBooking.getBookingId());
+        assertEquals(milesBefore, omar.getMiles());
+    }
+
+    @Test
+    void removeFlightAndPassenger_blocksWhenAnyBookingExistsIncludingCancelled() throws Exception {
+        Booking b = rs.holdSeat(sara, "FL-1003", "17A");
+        rs.cancelBooking(b.getBookingId());
+
+        assertThrows(airline.exceptions.InvalidInputException.class, () -> rs.removeFlight("FL-1003"));
+        assertThrows(airline.exceptions.InvalidInputException.class, () -> rs.removePassenger(sara.getId()));
+
+        // Unbooked flight and unbooked passenger can still be removed cleanly
+        assertDoesNotThrow(() -> rs.removeFlight("FL-1005"));
+        assertDoesNotThrow(() -> rs.removePassenger("PS-2002"));
     }
 }

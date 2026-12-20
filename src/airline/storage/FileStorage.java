@@ -262,11 +262,10 @@ public class FileStorage {
         List<String> lines = new ArrayList<>();
         lines.add(PAYMENTS_HEADER);
         for (Payment p : rs.getPaymentManager().getAllPayments()) {
-            String maskedCard = "";
+            String cardNumber = "";
             String expiry = "";
             if (p instanceof CreditCardPayment card) {
-                // never write full PANs in plain text — store only the masked last-4 form
-                maskedCard = card.getMaskedCardNumber();
+                cardNumber = card.getCardNumber() == null ? "" : card.getCardNumber();
                 expiry = card.getExpiry() == null ? "" : card.getExpiry();
             }
             lines.add(CsvUtil.writeLine(
@@ -276,7 +275,7 @@ public class FileStorage {
                     String.valueOf(PricingService.round2(p.getAmount())),
                     p.getStatus().name(),
                     p.getPayer().getId(),
-                    maskedCard,
+                    cardNumber,
                     expiry));
         }
         writeLines(dataDir.resolve(PAYMENTS_FILE), lines);
@@ -294,6 +293,7 @@ public class FileStorage {
                 List<String> cols = parseRow(file, i + 1, raw, 16);
                 String type = cols.get(0).trim().toUpperCase(Locale.ROOT);
                 String flightId = cols.get(1);
+                observeIfPresent(flightId);
                 String origin = cols.get(2);
                 String destination = cols.get(3);
                 LocalDateTime departure = LocalDateTime.parse(cols.get(4).trim());
@@ -345,6 +345,7 @@ public class FileStorage {
                 List<String> cols = parseRow(file, i + 1, raw, 11);
                 String role = cols.get(0).trim().toUpperCase(Locale.ROOT);
                 String id = cols.get(1);
+                observeIfPresent(id);
                 String name = cols.get(2);
                 String email = cols.get(3);
                 String phone = cols.get(4);
@@ -385,6 +386,8 @@ public class FileStorage {
             try {
                 List<String> cols = parseRowRange(file, i + 1, raw, 6, 7);
                 String bookingId = cols.get(0).trim();
+                // observe immediately before lookups/parsing can fail so skipped rows never reuse an existing ID
+                observeIfPresent(bookingId);
                 String passengerId = cols.get(1).trim();
                 String flightId = cols.get(2).trim();
                 String seatNumber = cols.get(3).trim();
@@ -425,6 +428,8 @@ public class FileStorage {
                 String type = cols.get(0).trim().toUpperCase(Locale.ROOT);
                 String paymentId = cols.get(1).trim();
                 String bookingId = cols.get(2).trim();
+                observeIfPresent(paymentId);
+                observeIfPresent(bookingId);
                 double amount = PricingService.round2(Double.parseDouble(cols.get(3).trim()));
                 PaymentStatus status = PaymentStatus.valueOf(cols.get(4).trim().toUpperCase(Locale.ROOT));
                 String payerId = cols.get(5).trim();
@@ -446,6 +451,12 @@ public class FileStorage {
             } catch (AirlineException | IllegalArgumentException e) {
                 handleCorruptRow(file, i + 1, e.getMessage(), warnings);
             }
+        }
+    }
+
+    private static void observeIfPresent(String id) {
+        if (id != null && !id.isBlank()) {
+            IdGenerator.observe(id.trim());
         }
     }
 

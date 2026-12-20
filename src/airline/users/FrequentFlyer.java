@@ -18,6 +18,13 @@ public class FrequentFlyer extends Passenger implements Discountable{
         miles += amount;
     }
 
+    public void deductMiles(int amount) {
+        if (amount <= 0) {
+            throw new InvalidInputException("Amount must be positive");
+        }
+        miles = Math.max(0, miles - amount);
+    }
+
     public int getMiles() {
         return miles;
     }

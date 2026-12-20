@@ -17,11 +17,15 @@ fi
 # optional test runner: JAVAFX_LIB=/path/to/javafx/lib ./run.sh test
 if [ "${1:-}" = "test" ]; then
     JAVAFX_LIB="$JAVAFX_LIB" "$SCRIPT_DIR/compile.sh" --tests
+    case "$(uname -s)" in
+        MINGW*|MSYS*|CYGWIN*) CP_SEP=';' ;;
+        *) CP_SEP=':' ;;
+    esac
     exec java \
         --module-path "$JAVAFX_LIB" \
         --add-modules javafx.controls,javafx.graphics,javafx.base \
         -jar lib/junit-platform-console-standalone-1.11.4.jar execute \
-        --class-path "out:out-test" \
+        --class-path "out${CP_SEP}out-test" \
         --scan-class-path \
         --details=summary
 fi

@@ -803,23 +803,9 @@ public class AdminPanel extends VBox {
     private void removeFlight() {
         Flight f = flightTable.getSelectionModel().getSelectedItem();
         if (f == null) return;
-        if ("IN AIR".equals(flightStateLabel(f))) {
-            UiErrors.run(() -> {
-                throw new InvalidInputException(
-                        "Cannot remove flight " + f.getFlightId() + ": the flight is currently in the air.");
-            });
-            return;
-        }
-        if (hasBookingsForFlight(f.getFlightId())) {
-            UiErrors.run(() -> {
-                throw new InvalidInputException(
-                        "Cannot remove flight " + f.getFlightId() + ": bookings exist for this flight.");
-            });
-            return;
-        }
         if (confirm("Remove Flight", "Remove flight " + f.getFlightId()
                 + " (" + f.getOrigin() + " \u2192 " + f.getDestination() + ") from the schedule?")
-                && UiErrors.run(() -> rs.getFlightManager().removeFlight(f.getFlightId()))) {
+                && UiErrors.run(() -> rs.removeFlight(f.getFlightId()))) {
             refresh();
             notifyDataChanged();
         }
@@ -832,15 +818,8 @@ public class AdminPanel extends VBox {
             new Alert(Alert.AlertType.INFORMATION, "Only passengers can be removed here.").showAndWait();
             return;
         }
-        if (hasBookingsForPassenger(p.getId())) {
-            UiErrors.run(() -> {
-                throw new InvalidInputException(
-                        "Cannot remove passenger " + p.getName() + ": bookings exist for this passenger.");
-            });
-            return;
-        }
         if (confirm("Remove Passenger", "Remove passenger " + p.getName() + " (" + p.getId() + ")?")
-                && UiErrors.run(() -> rs.getUserManager().removeUser(p.getId()))) {
+                && UiErrors.run(() -> rs.removePassenger(p.getId()))) {
             refresh();
             notifyDataChanged();
         }

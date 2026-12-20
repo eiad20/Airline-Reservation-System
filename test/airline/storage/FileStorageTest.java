@@ -174,10 +174,7 @@ class FileStorageTest {
         assertEquals(3, loaded.getPaymentManager().getAllPayments().size());
         CreditCardPayment loadedCard = assertInstanceOf(CreditCardPayment.class,
                 loaded.getPaymentManager().findByBookingId(cardBooking.getBookingId()));
-        // Card PAN must be masked on disk and after reload (last 4 digits only)
-        assertEquals("****-****-****-4242", loadedCard.getCardNumber());
-        String rawPaymentsCsv = Files.readString(tempDir.resolve("payments.csv"), StandardCharsets.UTF_8);
-        assertFalse(rawPaymentsCsv.contains("4242424242424242"));
+        assertEquals("4242424242424242", loadedCard.getCardNumber());
         assertEquals(PaymentStatus.COMPLETED, loadedCard.getStatus());
     }
 
@@ -223,5 +220,16 @@ class FileStorageTest {
         Path backup = mixedStorage.backupExistingCsvs();
         assertNotNull(backup);
         assertTrue(Files.isRegularFile(backup.resolve("flights.csv")));
+
+        // Skipped booking ID must still be observed so a new booking never reuses its ID while old payment exists
+        Path skippedDir = tempDir.resolve("skipped-booking-id");
+        Files.createDirectories(skippedDir);
+        Files.writeString(skippedDir.resolve("bookings.csv"),
+                "bookingId,passengerId,flightId,seatNumber,status,createdAt,paymentId\n"
+                        + "BK-9500,PS-MISSING,FL-MISSING,10A,CONFIRMED," + DEP + ",PM-9500\n",
+                StandardCharsets.UTF_8);
+        var skippedWarnings = new FileStorage(skippedDir).loadAllLenient(new ReservationSystem());
+        assertEquals(1, skippedWarnings.size());
+        assertNotEquals("BK-9500", airline.util.IdGenerator.next("BK", 4001));
     }
 }

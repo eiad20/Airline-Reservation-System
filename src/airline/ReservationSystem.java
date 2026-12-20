@@ -75,9 +75,18 @@ public class ReservationSystem {
 
     private void awardMilesIfEligible(Booking booking) {
         if (booking != null && booking.getPassenger() instanceof FrequentFlyer ff && booking.getFlight() != null) {
-            int earned = Math.max(100, (int) Math.round(booking.getFlight().calculatePrice()));
-            ff.addMiles(earned);
+            ff.addMiles(earnedMilesFor(booking.getFlight()));
         }
+    }
+
+    private void reverseMilesIfEligible(Booking booking) {
+        if (booking != null && booking.getPassenger() instanceof FrequentFlyer ff && booking.getFlight() != null) {
+            ff.deductMiles(earnedMilesFor(booking.getFlight()));
+        }
+    }
+
+    private static int earnedMilesFor(Flight flight) {
+        return Math.max(100, (int) Math.round(flight.calculatePrice()));
     }
 
     // The user left the payment screen without paying, so free the seat.
@@ -99,7 +108,8 @@ public class ReservationSystem {
         if (b.getStatus() == BookingStatus.CANCELLED) {
             throw new BookingNotFoundException(bookingId, "Booking " + bookingId + " is already cancelled.");
         }
-        if (b.getStatus() == BookingStatus.CONFIRMED) {
+        boolean wasConfirmed = b.getStatus() == BookingStatus.CONFIRMED;
+        if (wasConfirmed) {
             String restriction = bookingManager.getModificationRestriction(b, "cancel");
             if (restriction != null) {
                 throw new InvalidInputException(restriction);
@@ -118,6 +128,46 @@ public class ReservationSystem {
             }
         }
         bookingManager.cancelBooking(bookingId);
+        if (wasConfirmed) {
+            reverseMilesIfEligible(b);
+        }
+    }
+
+    /**
+     * Removes a flight only if it is not currently in the air and no bookings (including cancelled ones)
+     * reference it, preventing broken foreign keys on CSV reload.
+     */
+    public void removeFlight(String flightId) throws AirlineException {
+        Flight flight = flightManager.findById(flightId);
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        if (!now.isBefore(flight.getDepartureTime()) && now.isBefore(flight.getArrivalTime())) {
+            throw new InvalidInputException(
+                    "Cannot remove flight " + flight.getFlightId() + ": the flight is currently in the air.");
+        }
+        for (Booking b : bookingManager.getAllBookings()) {
+            if (b.getFlight() != null && flight.getFlightId().equalsIgnoreCase(b.getFlight().getFlightId())) {
+                throw new InvalidInputException(
+                        "Cannot remove flight " + flight.getFlightId()
+                                + ": bookings exist for this flight.");
+            }
+        }
+        flightManager.removeFlight(flight.getFlightId());
+    }
+
+    /**
+     * Removes a passenger only if no bookings (including cancelled ones) reference them,
+     * preventing broken foreign keys on CSV reload.
+     */
+    public void removePassenger(String passengerId) throws AirlineException {
+        Passenger passenger = userManager.findById(passengerId);
+        for (Booking b : bookingManager.getAllBookings()) {
+            if (b.getPassenger() != null && passenger.getId().equalsIgnoreCase(b.getPassenger().getId())) {
+                throw new InvalidInputException(
+                        "Cannot remove passenger " + passenger.getName()
+                                + ": bookings exist for this passenger.");
+            }
+        }
+        userManager.removeUser(passenger.getId());
     }
 
     private void rollback(Booking booking, Payment paid, Exception cause) {

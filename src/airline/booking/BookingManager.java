@@ -279,17 +279,6 @@ public class BookingManager {
     }
 
     /**
-     * Returns {@code true} if {@code flight} is not a charter flight, or if its confirmed passenger
-     * count meets or exceeds {@link airline.flights.CharterFlight#getMinPassengers()}.
-     */
-    public boolean meetsCharterMinimum(Flight flight) {
-        if (!(flight instanceof airline.flights.CharterFlight charter)) {
-            return true;
-        }
-        return getConfirmedPassengerCount(flight.getFlightId()) >= charter.getMinPassengers();
-    }
-
-    /**
      * Rebuilds a {@link Ticket} deterministically for a {@code CONFIRMED} booking.
      *
      * @throws BookingNotFoundException if the booking does not exist or is not {@code CONFIRMED}

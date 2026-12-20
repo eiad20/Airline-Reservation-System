@@ -1,12 +1,10 @@
 package airline.ui;
 
 import airline.exceptions.InvalidInputException;
-import airline.users.FrequentFlyer;
 import airline.users.Passenger;
 import airline.users.Person;
 import airline.users.RegularPassenger;
 import airline.users.UserManager;
-import airline.users.VIPPassenger;
 import airline.users.Validator;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -15,7 +13,6 @@ import java.util.function.Supplier;
 import javafx.geometry.Insets;
 import javafx.scene.Cursor;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
@@ -83,7 +80,6 @@ public class LoginPanel extends StackPane {
     private final PasswordField regPasswordField = new PasswordField();
     private final TextField regPassportField = new TextField();
     private final TextField regNationalityField = new TextField();
-    private final ComboBox<String> regTierBox = new ComboBox<>();
 
     /**
      * Creates a login and registration panel using a default fallback ID generator until M5's IdGenerator is wired.
@@ -230,10 +226,6 @@ public class LoginPanel extends StackPane {
         regNationalityField.setPromptText("e.g. Egyptian");
         regNationalityField.setStyle(INPUT_STYLE);
 
-        Label tierNote = new Label("New accounts start as Regular \u00B7 Upgrade tiers via loyalty & miles.");
-        tierNote.setWrapText(true);
-        tierNote.setStyle("-fx-font-size: 11px; -fx-text-fill: #64748B; -fx-font-style: italic;");
-
         HBox passportRow = new HBox(10.0,
                 labeledField("Passport", regPassportField),
                 labeledField("Nationality", regNationalityField));
@@ -252,7 +244,6 @@ public class LoginPanel extends StackPane {
                 labeledField("Phone", regPhoneField),
                 labeledField("Password", regPasswordField),
                 passportRow,
-                tierNote,
                 registerBtn
         );
     }
@@ -296,24 +287,6 @@ public class LoginPanel extends StackPane {
         }
     }
 
-    private static Passenger createPassengerByTier(
-            String tier,
-            String id,
-            String name,
-            String email,
-            String phone,
-            String passwordHash,
-            String passport,
-            String nationality) {
-        if (tier != null && tier.startsWith("VIP")) {
-            return new VIPPassenger(id, name, email, phone, passwordHash, passport, nationality);
-        }
-        if (tier != null && tier.startsWith("Frequent")) {
-            return new FrequentFlyer(id, name, email, phone, passwordHash, passport, nationality);
-        }
-        return new RegularPassenger(id, name, email, phone, passwordHash, passport, nationality);
-    }
-
     private void clearRegistrationFields() {
         regNameField.clear();
         regEmailField.clear();
@@ -321,7 +294,6 @@ public class LoginPanel extends StackPane {
         regPasswordField.clear();
         regPassportField.clear();
         regNationalityField.clear();
-        regTierBox.setValue("Regular");
     }
 
     private void showLoginMode() {
