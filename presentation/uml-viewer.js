@@ -13,17 +13,17 @@
         booking:    { x: 20,   y: 580, w: 740,  h: 845,  label: 'M3 — Booking, Seats & Tickets (Zeiad)' },
         payment:    { x: 775,  y: 580, w: 830,  h: 845,  label: 'M4 — Payment & Pricing (Kassab)' },
         storage:    { x: 1620, y: 580, w: 760,  h: 365,  label: 'M4 — CSV Storage & Seeding (Kassab)' },
-        exceptions: { x: 1620, y: 960, w: 760,  h: 465,  label: 'M4 — Custom Exception Hierarchy (Kassab)' }
+        exceptions: { x: 1620, y: 960, w: 760,  h: 465,  label: 'M2 — Custom Exception Hierarchy (Eiad)' }
     };
 
     const NAMESPACES = [
-        { id: 'flights',    title: 'M1 · airline.flights + SortUtils (Omar)',       x: 30,   y: 30,  w: 690, h: 525, color: '#38bdf8' },
-        { id: 'users',      title: 'M2 · airline.users (Eiad)',                     x: 755,  y: 30,  w: 710, h: 525, color: '#4ade80' },
+        { id: 'flights',    title: 'M1 · airline.flights + SortUtils (Omar)',         x: 30,   y: 30,  w: 690, h: 525, color: '#38bdf8' },
+        { id: 'users',      title: 'M2 · airline.users (Eiad)',                       x: 755,  y: 30,  w: 710, h: 525, color: '#4ade80' },
         { id: 'app',        title: 'M5 · airline + airline.ui + IdGenerator (Mohamed)', x: 1500, y: 30, w: 870, h: 525, color: '#60a5fa' },
-        { id: 'booking',    title: 'M3 · airline.booking (Zeiad)',                  x: 30,   y: 590, w: 720, h: 825, color: '#fbbf24' },
-        { id: 'payment',    title: 'M4 · airline.payment (Kassab + Eiad Invoice)',  x: 785,  y: 590, w: 810, h: 825, color: '#c084fc' },
-        { id: 'storage',    title: 'M4 · airline.storage (Kassab)',                 x: 1630, y: 590, w: 740, h: 345, color: '#2dd4bf' },
-        { id: 'exceptions', title: 'M4 · airline.exceptions (Kassab)',              x: 1630, y: 970, w: 740, h: 445, color: '#f87171' }
+        { id: 'booking',    title: 'M3 · airline.booking (Zeiad)',                    x: 30,   y: 590, w: 720, h: 825, color: '#fbbf24' },
+        { id: 'payment',    title: 'M4 · airline.payment (Kassab + Eiad Invoice)',    x: 785,  y: 590, w: 810, h: 825, color: '#c084fc' },
+        { id: 'storage',    title: 'M4 · airline.storage (Kassab)',                   x: 1630, y: 590, w: 740, h: 345, color: '#2dd4bf' },
+        { id: 'exceptions', title: 'M2 · airline.exceptions (Eiad)',                  x: 1630, y: 970, w: 740, h: 445, color: '#f87171' }
     ];
 
     const CLASSES = [

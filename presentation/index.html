@@ -8,12 +8,85 @@
 </head>
 <body>
 
+    <!-- STARDEW VALLEY ANIMATED SKY, PARALLAX CLOUDS & WIND LAYER -->
+    <div class="sky-backdrop" aria-hidden="true">
+        <div class="sky-sun"></div>
+
+        <!-- Calm upper-sky cruiser plane -->
+        <div class="sky-plane">
+            <div class="plane-trail"></div>
+            <span class="plane-icon">✈</span>
+        </div>
+
+        <!-- Layered fluffy Stardew-style clouds -->
+        <svg class="cloud cloud-1" viewBox="0 0 260 100" fill="none">
+            <path d="M22 82 H238 C249 82 256 74 256 64 C256 54 247 46 235 46 C232 30 218 18 200 18 C189 18 179 23 172 30 C164 13 146 2 125 2 C98 2 76 22 73 47 C68 44 62 43 56 43 C38 43 24 55 21 71 C14 72 10 82 22 82 Z" fill="#ffffff"/>
+            <path d="M22 82 H238 C247 82 254 76 255 68 H16 C15 76 17 82 22 82 Z" fill="#dbeafe"/>
+        </svg>
+
+        <svg class="cloud cloud-2" viewBox="0 0 320 110" fill="none">
+            <path d="M26 92 H294 C307 92 315 83 315 72 C315 61 305 53 292 52 C288 33 271 19 250 19 C236 19 224 25 216 35 C206 15 184 4 159 4 C128 4 102 26 97 55 C89 49 78 46 66 46 C44 46 27 61 24 80 C16 82 14 92 26 92 Z" fill="#fffef9"/>
+            <path d="M26 92 H294 C305 92 313 85 314 76 H20 C19 85 21 92 26 92 Z" fill="#d8ecff"/>
+        </svg>
+
+        <svg class="cloud cloud-3" viewBox="0 0 220 84" fill="none">
+            <path d="M18 70 H202 C211 70 216 63 216 55 C216 46 208 40 198 40 C194 25 180 14 163 14 C152 14 143 19 137 26 C129 11 112 3 94 3 C71 3 52 20 49 42 C33 43 20 53 18 66 C13 67 12 70 18 70 Z" fill="#ffffff"/>
+            <path d="M18 70 H202 C209 70 214 65 215 59 H16 C15 65 15 70 18 70 Z" fill="#dbeefe"/>
+        </svg>
+
+        <svg class="cloud cloud-4" viewBox="0 0 280 96" fill="none">
+            <path d="M24 80 H258 C268 80 275 72 275 63 C275 53 266 46 254 46 C249 28 233 16 213 16 C201 16 190 21 183 29 C174 12 155 3 133 3 C106 3 84 22 80 47 C62 46 47 56 44 70 H24 C17 70 16 80 24 80 Z" fill="#ffffff"/>
+            <path d="M24 80 H258 C267 80 273 74 274 67 H20 C19 74 20 80 24 80 Z" fill="#cfe6fb"/>
+        </svg>
+
+        <svg class="cloud cloud-5" viewBox="0 0 180 72" fill="none">
+            <path d="M16 58 H164 C172 58 176 52 176 46 C176 39 169 33 160 33 C156 20 144 11 129 11 C119 11 110 15 104 22 C96 10 82 4 68 4 C49 4 34 18 32 36 C20 37 12 45 16 58 Z" fill="#ffffff"/>
+        </svg>
+
+        <svg class="cloud cloud-6" viewBox="0 0 340 112" fill="none">
+            <path d="M28 96 H312 C325 96 334 86 334 75 C334 63 324 54 310 54 C305 34 287 19 264 19 C249 19 235 26 226 37 C215 16 192 5 166 5 C133 5 105 29 100 59 C90 52 78 49 65 49 C42 49 24 64 22 84 C14 86 15 96 28 96 Z" fill="#fffdf6"/>
+            <path d="M28 96 H312 C324 96 332 88 333 79 H22 C20 88 22 96 28 96 Z" fill="#d9eefb"/>
+        </svg>
+
+        <!-- Sweeping translucent wind streams -->
+        <svg class="wind-gust wind-1" viewBox="0 0 320 56" fill="none">
+            <path d="M8 32 C76 12, 148 48, 232 24 C264 15, 290 12, 304 20 C312 25, 308 35, 296 34 C286 33, 284 25, 291 21" stroke="rgba(255,255,255,0.78)" stroke-width="3" stroke-linecap="round"/>
+            <path d="M46 44 C112 30, 174 52, 246 38" stroke="rgba(255,255,255,0.48)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+
+        <svg class="wind-gust wind-2" viewBox="0 0 380 60" fill="none">
+            <path d="M10 34 C92 14, 184 52, 288 24 C324 14, 354 12, 366 22 C374 28, 368 39, 354 36 C344 34, 343 26, 350 22" stroke="rgba(255,255,255,0.72)" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M68 48 C148 34, 224 54, 312 38" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+
+        <svg class="wind-gust wind-3" viewBox="0 0 290 50" fill="none">
+            <path d="M8 28 C70 10, 140 42, 214 20 C244 12, 266 12, 276 20 C282 26, 276 34, 265 31" stroke="rgba(255,255,255,0.68)" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+
+        <svg class="wind-gust wind-4" viewBox="0 0 250 48" fill="none">
+            <path d="M8 26 C64 12, 122 38, 190 18 C216 10, 234 12, 242 20" stroke="rgba(255,255,255,0.6)" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+
+        <!-- Gentle wind-carried leaves / breeze sparkles -->
+        <div class="breeze-leaf leaf-1"></div>
+        <div class="breeze-leaf leaf-2"></div>
+        <div class="breeze-leaf leaf-3"></div>
+        <div class="breeze-leaf leaf-4"></div>
+
+        <!-- Soft Stardew pastel mountains & sunlit valley horizon -->
+        <svg class="sky-horizon-hills" viewBox="0 0 1440 150" preserveAspectRatio="none">
+            <path d="M0 150 L0 95 Q160 30 340 82 T720 68 T1120 78 T1440 52 L1440 150 Z" fill="#689ec2" opacity="0.45"/>
+            <path d="M0 150 L0 112 Q220 64 460 104 T940 94 T1440 88 L1440 150 Z" fill="#5aa469" opacity="0.52"/>
+            <path d="M0 150 L0 128 Q320 96 680 124 T1440 114 L1440 150 Z" fill="#3f8f54" opacity="0.65"/>
+        </svg>
+    </div>
+
     <div id="progress-bar"></div>
 
     <header>
         <div class="logo">
             ✈ Airline Reservation System
-            <span class="badge">CSE 331 / CSE 339 · Java 21 + JavaFX</span>
+            <span class="badge">CSE 331 / CSE 339 · Java + JavaFX</span>
         </div>
         <div class="header-actions">
             <button class="primary-btn" onclick="openUmlModal('all')" title="Open full-screen zoomable vector UML (Shortcut: U)">📐 UML Viewer (U)</button>
@@ -23,7 +96,7 @@
 
     <main id="presentation-container">
 
-        <!-- SLIDE 1: TITLE & TEAM OVERVIEW -->
+        <!-- SLIDE 1: TITLE & TEAM -->
         <section class="slide active" data-title="Title &amp; Team Overview">
             <div class="slide-header">
                 <div>
@@ -35,29 +108,36 @@
                     <span class="badge green">191 / 191 JUnit Tests</span>
                 </div>
             </div>
-            <p style="font-size: 1.02rem; margin-bottom: 0.9rem;">
-                A modular <strong>5-package Java + JavaFX</strong> desktop reservation platform demonstrating clean Object-Oriented Architecture, Generic Sorting, Custom Exception Handling, Interactive Aviation UI, and Resilient CSV Auto-Persistence.
+            <p style="margin-bottom: 0.85rem;">
+                A modular <strong>5-module Java &amp; JavaFX</strong> desktop reservation platform featuring clean OOP design, generic sorting, custom exception handling, an interactive aviation UI, and automatic CSV persistence.
             </p>
-            <div class="diagram-box">┌───────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                              15-Minute Run-of-Show (Strict Order)                                 │
-├──────────────────┬──────────────────┬──────────────┬───────────────┬───────────────┬──────────────┤
-│ 1. Overview+UML  │ 2. OOP + Extend  │ 3. Gen. Sort │ 4. Exceptions │ 5. GUI + Demo │ 6. JUnit+Q&amp;A │
-│   3:00 (M5)      │   3:00 (M2+M3)   │  1:00 (M1)   │   1:00 (M4)   │  5:00 (M3/M2) │  2:00 (All)  │
-└──────────────────┴──────────────────┴──────────────┴───────────────┴───────────────┴──────────────┘</div>
+            <div class="flow-strip">
+                <div class="flow-step"><strong>1. Overview + UML</strong><span>3:00 · M5</span></div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step"><strong>2. OOP &amp; Extend</strong><span>3:00 · M2 + M3</span></div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step"><strong>3. Generic Sort</strong><span>1:00 · M1</span></div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step"><strong>4. Exceptions</strong><span>1:00 · M4</span></div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step"><strong>5. GUI + Demo</strong><span>5:00 · M3 / M2</span></div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step"><strong>6. Tests &amp; Q&amp;A</strong><span>2:00 · All</span></div>
+            </div>
             <table>
                 <thead>
-                    <tr><th>Module</th><th>Owner</th><th>Packages &amp; Primary Responsibilities</th></tr>
+                    <tr><th>Module</th><th>Owner</th><th>Core Responsibilities</th></tr>
                 </thead>
                 <tbody>
-                    <tr><td><strong>M1 — Flights</strong></td><td><strong>Omar Almaz</strong></td><td><code>airline.flights</code>, <code>SortUtils</code> — Flight hierarchy, <code>FlightManager</code>, <code>FlightComparators</code>, generic merge sort</td></tr>
-                    <tr><td><strong>M2 — Users &amp; Radar</strong></td><td><strong>Eiad Salama</strong></td><td><code>airline.users</code>, <code>airline.preview</code> — <code>Person</code>/<code>Passenger</code>/<code>Discountable</code>, <code>Validator</code>, Radar, Passport, <code>Invoice</code></td></tr>
-                    <tr><td><strong>M3 — Booking &amp; Seats</strong></td><td><strong>Zeiad Tarek</strong></td><td><code>airline.booking</code>, <code>BookingPanel</code>, <code>TicketView</code> — Seat hierarchy, <code>SeatMap</code>, <code>BookingManager</code>, cinema seat UI</td></tr>
-                    <tr><td><strong>M4 — Payment &amp; Storage</strong></td><td><strong>Amr Kassab</strong></td><td><code>airline.payment</code>, <code>airline.storage</code>, <code>airline.exceptions</code> — <code>Payable</code>/<code>Payment</code>, <code>PricingService</code>, CSV persistence</td></tr>
-                    <tr><td><strong>M5 — App &amp; Integration</strong></td><td><strong>Mohamed Yehia</strong></td><td><code>Main</code>, <code>ReservationSystem</code>, <code>MainFrame</code>, <code>AdminPanel</code>, <code>Navigator</code>, <code>UiErrors</code>, <code>IdGenerator</code></td></tr>
+                    <tr><td><strong>M1 · Flights</strong></td><td><strong>Omar Almaz</strong></td><td>Flight hierarchy, search &amp; comparators, generic stable merge sort</td></tr>
+                    <tr><td><strong>M2 · Users &amp; Exceptions</strong></td><td><strong>Eiad Salama</strong></td><td>User tiers, password security, validation, custom exceptions, live radar, passport &amp; invoice</td></tr>
+                    <tr><td><strong>M3 · Booking &amp; Seats</strong></td><td><strong>Zeiad Tarek</strong></td><td>Seat classes, cabin seat map, reservation rules, cinema seat picker &amp; boarding pass</td></tr>
+                    <tr><td><strong>M4 · Payment &amp; Storage</strong></td><td><strong>Amr Kassab</strong></td><td>Payment methods, pricing engine, checkout workflow, RFC-4180 CSV storage &amp; seeder</td></tr>
+                    <tr><td><strong>M5 · Integration &amp; Admin</strong></td><td><strong>Mohamed Yehia</strong></td><td>System facade, window navigation, central error boundary, admin dashboard &amp; ID generator</td></tr>
                 </tbody>
             </table>
             <div class="speaker-note">
-                🎙️ <strong>Speaker (M5 · 0:00–0:40):</strong> Introduce the team and project scope. Mention all 5 modules integrate cleanly through a frozen Shared Contract v2.1 with zero circular dependencies and 191 passing JUnit 5 tests.
+                🎙️ <strong>Speaker (M5 · 0:00–0:40):</strong> Welcome! Introduce the 5 team members and highlight that every module integrates through a shared contract with 191 passing JUnit 5 tests.
             </div>
         </section>
 
@@ -66,50 +146,39 @@
             <div class="slide-header">
                 <div>
                     <div class="slide-tag">Section 1 · System Overview (3:00)</div>
-                    <h1>Layered Architecture &amp; <code>ReservationSystem</code> Facade</h1>
+                    <h1>Clean Layered Architecture</h1>
                 </div>
                 <div class="slide-meta">
                     <span class="badge">Speaker: M5</span>
                     <span class="badge amber">Rubric: 1 Mark</span>
                 </div>
             </div>
-            <div class="diagram-box">┌─────────────────────────────────────────────────────────────────────────────────────────────────┐
-│  PRESENTATION LAYER (JavaFX · airline.ui &amp; airline.preview)                                     │
-│  MainFrame + Navigator(Screen) + 9 Live Themes + UiErrors.run(...)                              │
-│  [LoginPanel] → [RadarView + Passport] → [FlightsPanel] → [BookingPanel] → [PaymentPanel] → ... │
-└───────────────────────────────────────────────┬─────────────────────────────────────────────────┘
-                                                │ talks ONLY through Facade
-┌───────────────────────────────────────────────▼─────────────────────────────────────────────────┐
-│  APPLICATION FACADE (airline.ReservationSystem)                                                 │
-│  Creates all 4 managers ONCE · Atomic bookAndPay() rollback · Cancellation refunds · FK Guards  │
-└───────────┬──────────────────────────┬──────────────────────────┬───────────────────────────────┘
-            ▼                          ▼                          ▼                          ▼
- ┌────────────────────┐     ┌────────────────────┐     ┌────────────────────┐     ┌────────────────────┐
- │  M1 FlightManager  │     │  M2 UserManager    │     │  M3 BookingManager │     │  M4 PaymentManager │
- │  Flight · SortUtils│     │  Person · Validator│     │  SeatMap · Ticket  │     │  Payable · Pricing │
- └──────────┬─────────┘     └──────────┬─────────┘     └──────────┬─────────┘     └──────────┬─────────┘
-            └──────────────────────────┴─────────────┬────────────┴──────────────────────────┘
-                                                     ▼
-┌─────────────────────────────────────────────────────────────────────────────────────────────────┐
-│  PERSISTENCE LAYER (airline.storage · FileStorage + CsvUtil + DataSeeder)                       │
-│  RFC-4180 UTF-8 CSVs: flights.csv → users.csv → bookings.csv → payments.csv + auto-backups      │
-└─────────────────────────────────────────────────────────────────────────────────────────────────┘</div>
-            <div class="grid-3">
+            <p style="margin-bottom:0.85rem;">The application separates <strong>presentation</strong>, <strong>coordination</strong>, <strong>domain logic</strong>, and <strong>CSV persistence</strong> into four clean tiers so any layer can evolve independently.</p>
+
+            <div class="grid-2">
                 <div class="panel-card blue-top">
-                    <h3>Single Facade Ownership</h3>
-                    <p><code>ReservationSystem</code> creates each manager once; UI panels never instantiate duplicate managers or bypass business rules.</p>
+                    <h3>1. JavaFX Presentation Layer</h3>
+                    <p>Screens handle user interaction only — navigation goes through one central navigator, and every action runs inside a single error boundary.</p>
+                </div>
+                <div class="panel-card purple-top">
+                    <h3>2. System Facade</h3>
+                    <p><code>ReservationSystem</code> owns all four managers once, runs atomic checkout rollbacks, processes refunds, and enforces deletion safety rules.</p>
                 </div>
                 <div class="panel-card green-top">
-                    <h3>Collision-Safe IDs</h3>
-                    <p><code>IdGenerator.next()</code> issues <code>FL/PS/AD/BK/PM/TK</code> IDs; <code>observe()</code> syncs counters on CSV reload so IDs never collide.</p>
+                    <h3>3. Four Domain Managers</h3>
+                    <p>Flight, User, Booking, and Payment managers encapsulate independent business logic with zero circular dependencies.</p>
                 </div>
                 <div class="panel-card amber-top">
-                    <h3>Referential Integrity</h3>
-                    <p><code>removeFlight()</code> &amp; <code>removePassenger()</code> guard in-air flights and referenced bookings so CSV reloads never break foreign keys.</p>
+                    <h3>4. Resilient CSV Persistence</h3>
+                    <p><code>FileStorage</code> automatically saves and reloads flights, users, bookings, and payments in strict foreign-key order with timestamped backups.</p>
                 </div>
             </div>
+
+            <div class="callout green">
+                <strong>Shared Safety Guarantees:</strong> Collision-free IDs across restarts · Shared seat object references · Automatic rollback on failed payments · No deleting active or booked flights.
+            </div>
             <div class="speaker-note">
-                🎙️ <strong>Speaker (M5 · 0:40–1:40):</strong> Walk top-to-bottom: JavaFX UI never talks to files directly — everything goes through <code>ReservationSystem</code>, which coordinates the 4 managers and enforces atomic rollbacks and referential integrity before <code>FileStorage</code> auto-saves to <code>data/*.csv</code>.
+                🎙️ <strong>Speaker (M5 · 0:40–1:40):</strong> Walk through the 4 layers concisely: UI panels talk only through ReservationSystem, which coordinates the 4 domain managers and saves automatically through FileStorage.
             </div>
         </section>
 
@@ -125,7 +194,7 @@
                     <span class="badge green">Infinite SVG Zoom · 0 Pixelation</span>
                 </div>
             </div>
-            <p>All <strong>7 namespaces</strong>, inheritance hierarchies, interfaces, aggregations, and cross-module dependencies are rendered as a <strong>pure vector SVG</strong>. Click the preview or any module pill below to open the interactive pan &amp; zoom viewer.</p>
+            <p>All <strong>7 packages</strong>, inheritance trees, interfaces, and dependencies are rendered as crisp vector SVG. Open the popup viewer to zoom in smoothly on any module without pixelation.</p>
 
             <div class="uml-launch-box">
                 <div class="uml-preview-frame" id="uml-preview-frame" onclick="openUmlModal('all')" title="Click to open interactive full-screen UML viewer">
@@ -134,25 +203,25 @@
                     </div>
                 </div>
                 <div class="uml-focus-pills">
-                    <span style="font-size:0.8rem; color:var(--text-muted); align-self:center; margin-right:0.25rem;">Jump straight to module:</span>
+                    <span style="font-size:0.82rem; color:var(--text-muted); align-self:center; margin-right:0.2rem; font-weight:600;">Focus module:</span>
                     <button class="pill-btn" onclick="openUmlModal('flights')">M1 Flights</button>
                     <button class="pill-btn" onclick="openUmlModal('users')">M2 Users</button>
+                    <button class="pill-btn" onclick="openUmlModal('exceptions')">M2 Exceptions (Eiad)</button>
                     <button class="pill-btn" onclick="openUmlModal('booking')">M3 Booking</button>
                     <button class="pill-btn" onclick="openUmlModal('payment')">M4 Payment</button>
                     <button class="pill-btn" onclick="openUmlModal('storage')">M4 Storage</button>
-                    <button class="pill-btn" onclick="openUmlModal('exceptions')">Exceptions</button>
                     <button class="pill-btn" onclick="openUmlModal('app')">M5 App &amp; UI</button>
                 </div>
             </div>
 
             <div class="grid-4">
-                <div class="panel-card blue-top"><div class="kpi-num" style="color:var(--accent-blue)">4</div><div class="kpi-label">Abstract Hierarchies (Flight, Person, Seat, Payment)</div></div>
-                <div class="panel-card green-top"><div class="kpi-num" style="color:var(--accent-green)">4</div><div class="kpi-label">Core Interfaces (Searchable, Comparable, Discountable, Payable)</div></div>
-                <div class="panel-card amber-top"><div class="kpi-num" style="color:var(--accent-amber)">8</div><div class="kpi-label">Custom Exceptions (7 checked + 1 unchecked)</div></div>
-                <div class="panel-card purple-top"><div class="kpi-num" style="color:var(--accent-purple)">4</div><div class="kpi-label">Managers coordinated by ReservationSystem</div></div>
+                <div class="panel-card blue-top"><div class="kpi-num" style="color:var(--accent-blue)">4</div><div class="kpi-label">Abstract Base Classes</div></div>
+                <div class="panel-card green-top"><div class="kpi-num" style="color:var(--accent-green)">4</div><div class="kpi-label">Behavioral Interfaces</div></div>
+                <div class="panel-card red-top"><div class="kpi-num" style="color:var(--accent-red)">8</div><div class="kpi-label">Custom Exceptions</div></div>
+                <div class="panel-card purple-top"><div class="kpi-num" style="color:var(--accent-purple)">4</div><div class="kpi-label">Coordinated Managers</div></div>
             </div>
             <div class="speaker-note">
-                🎙️ <strong>Speaker (M5 · 1:40–3:00):</strong> Click "Open Full-Screen Zoomable UML Viewer" (or press U). Use the 1-click module focus pills (M1 → M2 → M3 → M4 → M5) so every examiner can read exact fields, visibility markers, and relationships crisply without squinting! Press Esc to return to Slide 3.
+                🎙️ <strong>Speaker (M5 · 1:40–3:00):</strong> Click the big gold button (or press U) to launch the full-screen UML modal. Click through M1 → M2 → M3 → M4 → M5 so the examiner sees crystal-clear relationships at high zoom, then press Esc.
             </div>
         </section>
 
@@ -161,7 +230,7 @@
             <div class="slide-header">
                 <div>
                     <div class="slide-tag">Section 2 · OOP Concepts — Part 1 (1:30 of 3:00)</div>
-                    <h1>Encapsulation, Abstract Classes &amp; <code>Discountable</code> Interface</h1>
+                    <h1>Encapsulation, Inheritance &amp; Interfaces</h1>
                 </div>
                 <div class="slide-meta">
                     <span class="badge green">Speaker: M2 (Eiad)</span>
@@ -169,48 +238,36 @@
                 </div>
             </div>
             <div class="grid-2">
-                <div>
-                    <h2>1. Encapsulation in <code>Person</code></h2>
+                <div class="panel-card blue-top">
+                    <h3>1. Encapsulation</h3>
+                    <p style="margin-bottom:0.5rem;">Sensitive state is private and validated — passwords are stored only as SHA-256 hashes, never plaintext.</p>
                     <pre><code><span class="kw">public abstract class</span> <span class="ty">Person</span> {
-    <span class="kw">private</span> <span class="ty">String</span> id, name, email, phone;
-    <span class="kw">private</span> <span class="ty">String</span> passwordHash;  <span class="cm">// never stores plaintext</span>
+    <span class="kw">private</span> <span class="ty">String</span> id, name, email, passwordHash;
 
-    <span class="kw">public static</span> <span class="ty">String</span> <span class="fn">hashPassword</span>(<span class="ty">String</span> plain) {
-        <span class="ty">MessageDigest</span> d = <span class="ty">MessageDigest</span>.<span class="fn">getInstance</span>(<span class="st">"SHA-256"</span>);
-        ...
-    }
     <span class="kw">public boolean</span> <span class="fn">checkPassword</span>(<span class="ty">String</span> plain) {
-        <span class="kw">return</span> plain != <span class="kw">null</span>
-            &amp;&amp; <span class="ty">Objects</span>.<span class="fn">equals</span>(passwordHash, <span class="fn">hashPassword</span>(plain));
+        <span class="kw">return</span> <span class="ty">Objects</span>.<span class="fn">equals</span>(passwordHash, <span class="fn">hashPassword</span>(plain));
     }
     <span class="kw">public abstract</span> <span class="ty">String</span> <span class="fn">getRole</span>();
 }</code></pre>
-                    <ul>
-                        <li><strong>Private state + validation:</strong> <code>Validator</code> enforces email, passport, and Luhn/expiry rules; <code>Passenger.withdraw()</code> guards wallet balance.</li>
-                        <li><strong>Identity by ID:</strong> <code>equals/hashCode</code> compare <code>id</code> only across every entity.</li>
-                    </ul>
                 </div>
-                <div>
-                    <h2>2. Inheritance + Interface Polymorphism</h2>
-                    <div class="diagram-box" style="font-size:0.77rem;">         «abstract» Person
-           ├── Admin            ("ADMIN")
-           └── «abstract» Passenger (wallet, passport)
-                 ├── RegularPassenger      (0%)
-                 ├── FrequentFlyer ──▷ Discountable (10%)
-                 └── VIPPassenger  ──▷ Discountable (20%)</div>
-                    <pre><code><span class="cm">// PricingService.java — zero if/else on passenger tiers!</span>
-<span class="kw">public double</span> <span class="fn">getDiscountRate</span>(<span class="ty">Passenger</span> passenger) {
+                <div class="panel-card green-top">
+                    <h3>2. Inheritance + <code>Discountable</code> Interface</h3>
+                    <ul style="margin-bottom:0.5rem;">
+                        <li><strong>Two-level tree:</strong> Person → Admin &amp; Passenger → Regular, Frequent Flyer (10%), VIP (20%).</li>
+                        <li><strong>Interface polymorphism:</strong> Only eligible tiers implement <code>Discountable</code> — zero <code>if/else</code> on tier names!</li>
+                    </ul>
+                    <pre><code><span class="kw">public double</span> <span class="fn">getDiscountRate</span>(<span class="ty">Passenger</span> passenger) {
     <span class="kw">return</span> (passenger <span class="kw">instanceof</span> <span class="ty">Discountable</span> d)
             ? d.<span class="fn">getDiscountRate</span>()
             : 0.0;
 }</code></pre>
-                    <div class="callout green">
-                        <strong>Why an interface for <code>Discountable</code>?</strong> Keeps discount capability decoupled from inheritance — <code>RegularPassenger</code> and <code>Admin</code> don't carry unused discount methods, while any future tier implements <code>Discountable</code> cleanly.
-                    </div>
                 </div>
             </div>
+            <div class="callout green">
+                <strong>Why this design?</strong> Shared identity and wallet behavior live once in abstract parents, while optional capabilities like discounts live in clean interfaces.
+            </div>
             <div class="speaker-note">
-                🎙️ <strong>Speaker (M2 · 1:30):</strong> Point out SHA-256 password encapsulation in Person, the 2-level Person → Passenger → Tiers hierarchy, and how PricingService checks Discountable polymorphically without hardcoding tier names.
+                🎙️ <strong>Speaker (M2 · 1:30):</strong> Show how Person protects private fields & hashes passwords with SHA-256, explain why Passenger splits into Regular/FrequentFlyer/VIP, and show PricingService using the Discountable interface cleanly without branching on concrete classes.
             </div>
         </section>
 
@@ -219,7 +276,7 @@
             <div class="slide-header">
                 <div>
                     <div class="slide-tag">Section 2 · OOP Concepts — Part 2 (1:30 of 3:00)</div>
-                    <h1>Polymorphism Across Modules &amp; Built-In Extensibility</h1>
+                    <h1>Polymorphism &amp; Zero-Friction Extensibility</h1>
                 </div>
                 <div class="slide-meta">
                     <span class="badge amber">Speaker: M3 (Zeiad)</span>
@@ -228,34 +285,33 @@
             </div>
             <div class="grid-3">
                 <div class="panel-card amber-top">
-                    <h3>M3 · <code>Seat</code> Hierarchy</h3>
-                    <p><code>EconomySeat</code> (1.0x), <code>BusinessSeat</code> (2.0x), <code>FirstClassSeat</code> (3.5x) override <code>getSeatClass()</code> &amp; <code>getExtraServices()</code>. Only <code>SeatMap</code> can call package-private <code>setAvailable()</code>.</p>
+                    <h3>Seat Classes (M3)</h3>
+                    <p>Economy (1.0x), Business (2.0x), and First Class (3.5x) each define their own fare multiplier and cabin perks.</p>
                 </div>
                 <div class="panel-card blue-top">
-                    <h3>M1 · <code>Flight</code> Hierarchy</h3>
-                    <p><code>DomesticFlight</code>, <code>InternationalFlight</code> (+taxes), and <code>CharterFlight</code> (fixed price) each override <code>calculatePrice()</code> &amp; <code>getFlightType()</code>.</p>
+                    <h3>Flight Types (M1)</h3>
+                    <p>Domestic, International (+taxes), and Charter (fixed price) compute their own fares polymorphically.</p>
                 </div>
                 <div class="panel-card purple-top">
-                    <h3>M4 · <code>Payable</code> / <code>Payment</code></h3>
-                    <p><code>CreditCardPayment</code>, <code>WalletPayment</code>, and <code>CashPayment</code> override <code>processPayment()</code> &amp; <code>refund()</code>; <code>PaymentManager.pay()</code> dispatches polymorphically.</p>
+                    <h3>Payment Methods (M4)</h3>
+                    <p>Credit Card, Wallet, and Cash all implement one shared payment contract for charging and refunding.</p>
                 </div>
             </div>
-            <pre><code><span class="cm">// One line in PricingService dispatches polymorphically across M1, M2, and M3 simultaneously:</span>
+            <pre><code><span class="cm">// Polymorphism across 3 modules in a single line:</span>
 <span class="kw">double</span> total = flight.<span class="fn">calculatePrice</span>() * seat.<span class="fn">getPriceMultiplier</span>() * (1.0 - <span class="fn">getDiscountRate</span>(passenger)) + serviceFee;</code></pre>
-            <h2>Open-Closed Principle: Extending the App With Minimal Changes</h2>
             <table>
                 <thead>
-                    <tr><th>New Requirement</th><th>Exact Extension Needed</th><th>Existing Managers Modified</th></tr>
+                    <tr><th>Want to Add...</th><th>All You Do</th><th>Managers Changed</th></tr>
                 </thead>
                 <tbody>
-                    <tr><td><strong>New Passenger Tier</strong> (e.g. Student 15%)</td><td>Add 1 class <code>StudentPassenger extends Passenger implements Discountable</code></td><td><strong style="color:var(--accent-green)">0 changes</strong> (<code>PricingService</code> works automatically)</td></tr>
-                    <tr><td><strong>New Payment Method</strong> (e.g. ApplePay)</td><td>Add 1 class <code>ApplePayPayment extends Payment</code> (<code>processPayment</code> / <code>refund</code>)</td><td><strong style="color:var(--accent-green)">0 changes</strong> (<code>PaymentManager</code> &amp; Facade unchanged)</td></tr>
-                    <tr><td><strong>New Seat Class</strong> (e.g. PremiumEconomy)</td><td>Add 1 class <code>PremiumEconomySeat extends Seat</code> (multiplier + perks)</td><td><strong style="color:var(--accent-green)">0 changes</strong> (<code>SeatMap</code> &amp; pricing dispatch live)</td></tr>
-                    <tr><td><strong>New Flight Type</strong> (e.g. CargoFlight)</td><td>Add 1 class <code>CargoFlight extends Flight</code> (<code>calculatePrice</code> + <code>getFlightType</code>)</td><td><strong style="color:var(--accent-green)">0 changes</strong> (<code>FlightManager</code> &amp; <code>SortUtils</code> unchanged)</td></tr>
+                    <tr><td><strong>New Passenger Tier</strong> (e.g. Student 15%)</td><td>Add 1 subclass implementing <code>Discountable</code></td><td><strong style="color:var(--accent-green)">0 changes</strong></td></tr>
+                    <tr><td><strong>New Payment Method</strong> (e.g. Apple Pay)</td><td>Add 1 subclass extending <code>Payment</code></td><td><strong style="color:var(--accent-green)">0 changes</strong></td></tr>
+                    <tr><td><strong>New Seat Class</strong> (e.g. Premium Economy)</td><td>Add 1 subclass extending <code>Seat</code></td><td><strong style="color:var(--accent-green)">0 changes</strong></td></tr>
+                    <tr><td><strong>New Flight Type</strong> (e.g. Cargo Flight)</td><td>Add 1 subclass extending <code>Flight</code></td><td><strong style="color:var(--accent-green)">0 changes</strong></td></tr>
                 </tbody>
             </table>
             <div class="speaker-note">
-                🎙️ <strong>Speaker (M3 · 1:30):</strong> Emphasize the single PricingService line calling M1, M2, and M3 polymorphically, and read 2 rows from the Extensibility table explicitly — the rubric awards 5 marks specifically for OOP + ability to extend with minimal changes!
+                🎙️ <strong>Speaker (M3 · 1:30):</strong> Point out that one pricing line dispatches polymorphically across Flight, Seat, and Passenger simultaneously, and highlight the Open-Closed Principle table — adding any new type requires just 1 subclass and zero edits to existing managers!
             </div>
         </section>
 
@@ -264,218 +320,205 @@
             <div class="slide-header">
                 <div>
                     <div class="slide-tag">Section 3 · Generic Sorting (1:00)</div>
-                    <h1>Generic Stable Merge Sort on <code>Flight</code></h1>
+                    <h1>Generic Stable Merge Sort on Flights</h1>
                 </div>
                 <div class="slide-meta">
                     <span class="badge">Speaker: M1 (Omar)</span>
-                    <span class="badge amber">Included in 5-Mark OOP Rubric</span>
+                    <span class="badge amber">Part of 5-Mark OOP Rubric</span>
                 </div>
             </div>
             <div class="grid-2">
-                <div>
-                    <h2><code>SortUtils.java</code> — Generic Type-Safe Merge Sort</h2>
-                    <pre><code><span class="kw">public final class</span> <span class="ty">SortUtils</span> {
-    <span class="cm">// Natural ordering via Comparable&lt;? super T&gt;</span>
-    <span class="kw">public static</span> &lt;<span class="ty">T</span> <span class="kw">extends</span> <span class="ty">Comparable</span>&lt;? <span class="kw">super</span> <span class="ty">T</span>&gt;&gt;
-            <span class="kw">void</span> <span class="fn">sort</span>(<span class="ty">List</span>&lt;<span class="ty">T</span>&gt; list) {
-        <span class="fn">sort</span>(list, <span class="ty">Comparator</span>.<span class="fn">naturalOrder</span>());
-    }
-
-    <span class="cm">// Custom ordering via any Comparator&lt;? super T&gt;</span>
-    <span class="kw">public static</span> &lt;<span class="ty">T</span>&gt; <span class="kw">void</span> <span class="fn">sort</span>(<span class="ty">List</span>&lt;<span class="ty">T</span>&gt; list, <span class="ty">Comparator</span>&lt;? <span class="kw">super</span> <span class="ty">T</span>&gt; cmp) {
-        <span class="kw">if</span> (list == <span class="kw">null</span> || cmp == <span class="kw">null</span>) <span class="kw">throw new</span> <span class="ty">InvalidInputException</span>(...);
-        <span class="kw">if</span> (list.<span class="fn">size</span>() &lt;= 1) <span class="kw">return</span>;
-        <span class="fn">mergeSort</span>(list, 0, list.<span class="fn">size</span>() - 1, cmp); <span class="cm">// O(n log n), stable (&lt;= 0)</span>
-    }
+                <div class="panel-card blue-top">
+                    <h3>Generic Merge Sort Utility</h3>
+                    <pre><code><span class="kw">public static</span> &lt;<span class="ty">T</span>&gt; <span class="kw">void</span> <span class="fn">sort</span>(<span class="ty">List</span>&lt;<span class="ty">T</span>&gt; list, <span class="ty">Comparator</span>&lt;? <span class="kw">super</span> <span class="ty">T</span>&gt; cmp) {
+    <span class="kw">if</span> (list == <span class="kw">null</span> || cmp == <span class="kw">null</span>) <span class="kw">throw new</span> <span class="ty">InvalidInputException</span>(...);
+    <span class="kw">if</span> (list.<span class="fn">size</span>() &lt;= 1) <span class="kw">return</span>;
+    <span class="fn">mergeSort</span>(list, 0, list.<span class="fn">size</span>() - 1, cmp);
 }</code></pre>
+                    <p style="margin-top:0.5rem;">Also provides a natural-order overload for any <code>Comparable</code> entity.</p>
                 </div>
-                <div>
-                    <h2><code>FlightComparators.java</code> + Live UI Hook</h2>
-                    <pre><code><span class="cm">// Flight implements Comparable&lt;Flight&gt; (departure asc, tie-break ID)</span>
-<span class="kw">public static</span> <span class="ty">Comparator</span>&lt;<span class="ty">Flight</span>&gt; <span class="fn">byPrice</span>() {
+                <div class="panel-card green-top">
+                    <h3>Plug-In Flight Comparators</h3>
+                    <pre><code><span class="kw">public static</span> <span class="ty">Comparator</span>&lt;<span class="ty">Flight</span>&gt; <span class="fn">byPrice</span>() {
     <span class="kw">return</span> <span class="ty">Comparator</span>.<span class="fn">comparingDouble</span>(<span class="ty">Flight</span>::<span class="fn">calculatePrice</span>)
-        .<span class="fn">thenComparing</span>(<span class="ty">Flight</span>::<span class="fn">getFlightId</span>, <span class="ty">String</span>.CASE_INSENSITIVE_ORDER);
-}
-<span class="cm">// Also: byDeparture(), byDuration(), byDestination()</span>
-
-<span class="cm">// FlightsPanel.java — executes live on every search/sort change:</span>
-<span class="ty">List</span>&lt;<span class="ty">Flight</span>&gt; results = rs.<span class="fn">getFlightManager</span>().<span class="fn">search</span>(origin, dest, date);
-<span class="ty">SortUtils</span>.<span class="fn">sort</span>(results, <span class="fn">comparatorFor</span>(sort.<span class="fn">getValue</span>()));</code></pre>
+        .<span class="fn">thenComparing</span>(<span class="ty">Flight</span>::<span class="fn">getFlightId</span>);
+}</code></pre>
+                    <ul style="margin-top:0.5rem;">
+                        <li>Supports sorting live by <strong>Departure</strong>, <strong>Price</strong>, <strong>Duration</strong>, and <strong>Destination</strong>.</li>
+                        <li>Guaranteed <strong>O(n log n)</strong> worst-case speed and stable tie ordering.</li>
+                    </ul>
                 </div>
             </div>
             <div class="callout">
-                <strong>Why Generic + Stable Merge Sort?</strong> Works on <em>any</em> type <code>&lt;T&gt;</code> with guaranteed <code>O(n log n)</code> worst-case time, preserves relative order on ties (<code>cmp.compare(...) &lt;= 0</code>), and adding a new sort criterion (e.g. by Airline) only adds 1 static method to <code>FlightComparators</code> — zero edits to <code>SortUtils</code>.
+                <strong>Extensibility:</strong> Adding a brand-new sort order (e.g. by Airline) takes 1 new comparator method — the generic sorter never changes.
             </div>
             <div class="speaker-note">
-                🎙️ <strong>Speaker (M1 · 1:00):</strong> Highlight both generic overloads (bounded Comparable and Comparator with ? super T wildcards), mention O(n log n) stability, and preview that the live demo will switch departure → price → duration in FlightsPanel.
+                🎙️ <strong>Speaker (M1 · 1:00):</strong> Explain how our generic SortUtils works on any list type &lt;T&gt; with stable O(n log n) merge sort, and mention that the live demo will switch departure → price → duration in the Flights screen.
             </div>
         </section>
 
-        <!-- SLIDE 7: EXCEPTION HANDLING (M4 - KASSAB) -->
+        <!-- SLIDE 7: EXCEPTION HANDLING -->
         <section class="slide" data-title="Exception Handling">
             <div class="slide-header">
                 <div>
                     <div class="slide-tag">Section 4 · Exception Handling (1:00)</div>
-                    <h1>Custom Exception Hierarchy &amp; Transactional <code>try/catch</code></h1>
+                    <h1>Custom Exception Hierarchy &amp; Safe Recovery</h1>
                 </div>
                 <div class="slide-meta">
                     <span class="badge purple">Speaker: M4 (Amr Kassab)</span>
                     <span class="badge red">Rubric: 1 Mark</span>
                 </div>
             </div>
-            <div class="diagram-box" style="font-size:0.78rem;">Exception (Checked)                                      RuntimeException (Unchecked)
- └── AirlineException                                     └── InvalidInputException (nulls, bad format, corrupt CSV)
-      ├── FlightNotFoundException        ├── BookingNotFoundException
-      ├── SeatNotAvailableException      ├── InvalidPassengerException
-      └── PaymentFailedException ◄─────── InsufficientFundsException (carries available balance vs required amount)</div>
+            <div class="grid-2" style="margin-bottom:0.5rem;">
+                <div class="panel-card red-top">
+                    <h3>Checked Business Exceptions (owned by M2 · Eiad)</h3>
+                    <p><strong>AirlineException</strong> branches into Flight Not Found, Seat Not Available, Booking Not Found, Invalid Passenger, and <strong>Payment Failed → Insufficient Funds</strong>.</p>
+                </div>
+                <div class="panel-card amber-top">
+                    <h3>Unchecked Input Errors</h3>
+                    <p><strong>InvalidInputException</strong> catches null arguments, bad formats, and malformed CSV rows without cluttering every method signature.</p>
+                </div>
+            </div>
             <div class="grid-2">
                 <div>
-                    <h2>1. Atomic Rollback (<code>ReservationSystem.java</code>)</h2>
-                    <pre><code><span class="ty">Booking</span> booking = <span class="fn">holdSeat</span>(p, flightId, seatNumber);
-<span class="ty">Payment</span> paid = <span class="kw">null</span>;
-<span class="kw">try</span> {
+                    <h2>1. Transactional Rollback</h2>
+                    <pre><code><span class="kw">try</span> {
     paid = paymentManager.<span class="fn">pay</span>(booking, method);
-    bookingManager.<span class="fn">confirmBooking</span>(
-            booking.<span class="fn">getBookingId</span>(), paid.<span class="fn">getPaymentId</span>());
-    <span class="fn">awardMilesIfEligible</span>(booking);
-    <span class="kw">return</span> booking;
+    bookingManager.<span class="fn">confirmBooking</span>(id, paid.<span class="fn">getPaymentId</span>());
 } <span class="kw">catch</span> (<span class="ty">AirlineException</span> | <span class="ty">RuntimeException</span> e) {
-    <span class="fn">rollback</span>(booking, paid, e); <span class="cm">// refunds if paid + frees seat!</span>
+    <span class="fn">rollback</span>(booking, paid, e); <span class="cm">// refund + release seat</span>
     <span class="kw">throw</span> e;
 }</code></pre>
                 </div>
                 <div>
-                    <h2>2. Single UI Error Boundary (<code>UiErrors.java</code>)</h2>
-                    <pre><code><span class="kw">public static boolean</span> <span class="fn">run</span>(<span class="ty">Action</span> action) {
-    <span class="kw">try</span> {
-        action.<span class="fn">run</span>();
-        <span class="kw">return true</span>;
-    } <span class="kw">catch</span> (<span class="ty">AirlineException</span> | <span class="ty">InvalidInputException</span> e) {
-        <span class="fn">show</span>(e.<span class="fn">getMessage</span>());   <span class="cm">// clean JavaFX Alert dialog</span>
-        <span class="kw">return false</span>;
-    } <span class="kw">catch</span> (<span class="ty">NumberFormatException</span> e) {
-        <span class="fn">show</span>(<span class="st">"Please enter a valid numeric value."</span>);
-        <span class="kw">return false</span>;
-    }
+                    <h2>2. Single UI Error Boundary</h2>
+                    <pre><code><span class="kw">try</span> {
+    action.<span class="fn">run</span>();
+    <span class="kw">return true</span>;
+} <span class="kw">catch</span> (<span class="ty">AirlineException</span> | <span class="ty">InvalidInputException</span> e) {
+    <span class="fn">showAlert</span>(e.<span class="fn">getMessage</span>()); <span class="cm">// friendly dialog, no crash</span>
+    <span class="kw">return false</span>;
 }</code></pre>
                 </div>
             </div>
             <div class="callout amber">
-                <strong>Clean Exception Translation:</strong> <code>CreditCardPayment.processPayment()</code> catches <code>InvalidInputException</code> from <code>Validator.validateCard()</code>, marks status <code>FAILED</code>, and wraps it into checked <code>PaymentFailedException</code> so every payment failure follows one uniform contract.
+                <strong>Clean Translation:</strong> Card validation errors are caught during payment, mark the attempt failed, and wrap cleanly into a checked payment exception.
             </div>
             <div class="speaker-note">
-                🎙️ <strong>Speaker (M4 · Amr Kassab · 1:00):</strong> Explain the checked vs unchecked split first (20s): business failures extend checked AirlineException, and InsufficientFundsException extends PaymentFailedException so WalletPayment satisfies Payable. Then show the 2 try/catch blocks (40s): ReservationSystem.bookAndPay guarantees no stuck seats or lost money via rollback(), and UiErrors.run is the single UI catch boundary so managers never touch JavaFX Alerts!
+                🎙️ <strong>Speaker (M4 · Amr Kassab · 1:00):</strong> First explain why domain failures are checked (so callers must handle them, and InsufficientFunds extends PaymentFailed to fit the Payable interface) while input mistakes are unchecked. Then walk through both try/catch examples: atomic checkout rollback prevents stuck seats/lost money, and UiErrors keeps all JavaFX Alerts in one clean place!
             </div>
         </section>
 
-        <!-- SLIDE 8: GUI WALKTHROUGH (M3 / M5) -->
+        <!-- SLIDE 8: GUI WALKTHROUGH -->
         <section class="slide" data-title="GUI Walkthrough &amp; Architecture">
             <div class="slide-header">
                 <div>
                     <div class="slide-tag">Section 5 · JavaFX GUI Walkthrough (2:00)</div>
-                    <h1>End-to-End User Flow &amp; Clean Controller Separation</h1>
+                    <h1>User Workflow &amp; Clean GUI Separation</h1>
                 </div>
                 <div class="slide-meta">
                     <span class="badge">Speaker: M3 / M5</span>
                     <span class="badge green">Rubric: 2 Marks</span>
                 </div>
             </div>
-            <div class="diagram-box" style="font-size:0.78rem;">┌────────────┐   ┌────────────────────────┐   ┌──────────────┐   ┌──────────────┐   ┌──────────────────┐
-│ LoginPanel │──►│ RadarView + Passport   │──►│ FlightsPanel │──►│ BookingPanel │──►│  PaymentPanel    │
-│ Sign-In /  │   │ 16 Live IN-AIR Planes  │   │ Search &amp;     │   │ Cinema Cabin │   │ Card/Wallet/Cash │
-│ Quick Demo │   │ + Vector Country Stamps│   │ Generic Sort │   │ Seat Picker  │   │ + Thermal Receipt│
-└─────┬──────┘   └────────────────────────┘   └──────────────┘   └──────────────┘   └────────┬─────────┘
-      │ Admin                                                                                ▼
-      ▼                                                                             ┌──────────────────┐
-┌───────────────────────────┐                                                       │ MyBookingsPanel  │
-│ AdminPanel (Dashboard)    │◄── Navigator.goTo(Screen) &amp; FileStorage.saveAll() ───►│ + TicketView     │
-│ KPIs · Add Flight · Guards│                                                       │ + Hold-to-Cancel │
-└───────────────────────────┘                                                       └──────────────────┘</div>
+            <div class="flow-strip">
+                <div class="flow-step"><strong>Sign In</strong><span>Quick Demo / Register</span></div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step"><strong>Live Radar</strong><span>16 Active Planes + Passport</span></div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step"><strong>Find Flights</strong><span>Search &amp; Generic Sort</span></div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step"><strong>Seat Map</strong><span>Cinema Cabin Picker</span></div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step"><strong>Checkout</strong><span>Thermal Receipt Printer</span></div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step"><strong>Bookings</strong><span>Boarding Pass &amp; Cancel</span></div>
+            </div>
             <div class="grid-2">
                 <div class="panel-card blue-top">
-                    <h3>Clean MVC / Boundary Discipline</h3>
+                    <h3>Clean Controller Separation</h3>
                     <ul>
-                        <li><strong>One Window Shell:</strong> <code>MainFrame</code> hosts all screens and delegates routing strictly to <code>Navigator.goTo(Screen)</code>.</li>
-                        <li><strong>Adapter Pattern:</strong> <code>BookingServiceAdapter</code> bridges <code>MyBookingsPanel</code> to <code>ReservationSystem</code> with immutable summaries.</li>
-                        <li><strong>Wallet Top-Ups:</strong> Adding funds from Passport or My Bookings routes right through <code>PaymentPanel</code> (Card or Cash).</li>
+                        <li>One main shell hosts every screen and routes transitions through a single navigator.</li>
+                        <li>Panels never touch CSV files or mutate domain state directly — everything goes through the facade and adapters.</li>
+                        <li>Wallet top-ups from Passport or Bookings reuse the exact same checkout screen.</li>
                     </ul>
                 </div>
                 <div class="panel-card green-top">
-                    <h3>Polish &amp; Live Persistence</h3>
+                    <h3>Interactive Features &amp; Safeguards</h3>
                     <ul>
-                        <li><strong>9 Live Themes + Frameless Window:</strong> Switch themes dynamically (including adaptive dark/light radar world maps).</li>
-                        <li><strong>Smart Safety Locks:</strong> Automatically locks seat changes &amp; cancellations on <code>IN AIR</code>, <code>LANDED</code>, or inside-cutoff flights.</li>
-                        <li><strong>Instant CSV Auto-Save:</strong> Every booking, top-up, seat change, cancel, and admin edit flushes to <code>data/*.csv</code>.</li>
+                        <li><strong>9 Live Themes:</strong> Instant theme switching with adaptive dark/light radar world maps.</li>
+                        <li><strong>Smart Flight Locks:</strong> Automatically disables seat changes &amp; cancellations for in-air, landed, or cutoff flights.</li>
+                        <li><strong>Auto-Save:</strong> Every booking, top-up, cancellation, and admin action persists immediately to CSV.</li>
                     </ul>
                 </div>
             </div>
             <div class="speaker-note">
-                🎙️ <strong>Speaker (M3/M5 · 2:00):</strong> Walk across the flow diagram in order, stressing that JavaFX views never mutate domain state directly — they call ReservationSystem inside UiErrors.run(), navigate via Navigator.goTo(), and trigger FileStorage auto-save after every mutation.
+                🎙️ <strong>Speaker (M3/M5 · 2:00):</strong> Trace the 6-step passenger journey left to right, mention the separate Admin Dashboard for admin logins, and emphasize that UI panels stay thin and decoupled from business logic and file I/O.
             </div>
         </section>
 
-        <!-- SLIDE 9: LIVE DEMO TRANSITION -->
+        <!-- SLIDE 9: LIVE DEMO ROADMAP -->
         <section class="slide" data-title="Live Demo Roadmap">
             <div class="slide-header">
                 <div>
                     <div class="slide-tag">Section 6 · Rehearsed Live Demo (3:00)</div>
-                    <h1>Live Application Demo — What You Are About to See</h1>
+                    <h1>Live Application Demo</h1>
                 </div>
                 <div class="slide-meta">
-                    <span class="badge green">Driver: M2 (Single Laptop · Pre-Launched)</span>
+                    <span class="badge green">Driver: M2 (Single Laptop)</span>
                     <span class="badge amber">Rubric: 1 Mark</span>
                 </div>
             </div>
             <div class="grid-2">
                 <div class="panel-card blue-top">
-                    <h3>0:00 – 0:35 · Sign-In, Live Radar &amp; Passport</h3>
+                    <h3>0:00 – 0:35 · Radar, Themes &amp; Passport</h3>
                     <ul>
-                        <li>1-click VIP sign-in (<code>eiad@airline.com</code>, 20% off).</li>
-                        <li>Inspect <strong>16 live IN-AIR flights</strong> with trails &amp; airport tooltips.</li>
-                        <li>Switch live theme (adaptive light radar atlas) &amp; flip open the <strong>Digital Passport</strong> to show country stamps.</li>
+                        <li>1-click VIP sign-in (20% loyalty discount).</li>
+                        <li>Live flight radar with 16 active aircraft and hover tooltips.</li>
+                        <li>Switch live theme &amp; flip open the digital passport with country stamps.</li>
                     </ul>
                 </div>
                 <div class="panel-card green-top">
-                    <h3>0:35 – 1:05 · Generic Sorting Live</h3>
+                    <h3>0:35 – 1:05 · Live Generic Sorting</h3>
                     <ul>
-                        <li>Open <strong>Flights</strong> tab.</li>
-                        <li>Toggle sort dropdown: <code>departure → price → duration</code>.</li>
-                        <li>Watch <code>SortUtils.&lt;Flight&gt;sort()</code> + <code>FlightComparators</code> reorder flights in real time.</li>
+                        <li>Open the Flights search screen.</li>
+                        <li>Switch sort order live: <strong>Departure → Price → Duration</strong>.</li>
+                        <li>Observe instant reordering powered by our generic merge sort.</li>
                     </ul>
                 </div>
                 <div class="panel-card purple-top">
                     <h3>1:05 – 2:10 · Polymorphism, Exceptions &amp; Payment</h3>
                     <ul>
-                        <li>Open <strong>BookingPanel</strong> cinema seat map → click Economy vs. First Class to see polymorphic fare &amp; VIP discount update live.</li>
-                        <li>Trigger live <strong>Exception Handling</strong> (invalid card / low wallet funds) caught cleanly via <code>UiErrors</code>.</li>
-                        <li>Press <code>Ctrl+Shift+T</code> → pay → watch <strong>Thermal Receipt Printer</strong> + animated <strong>TicketView</strong> boarding pass.</li>
+                        <li>Click Economy vs. First Class seats on the cinema cabin map to watch live polymorphic fare updates.</li>
+                        <li>Trigger a live payment error caught cleanly without crashing.</li>
+                        <li>Complete payment → thermal receipt printer → animated boarding pass.</li>
                     </ul>
                 </div>
                 <div class="panel-card amber-top">
                     <h3>2:10 – 3:00 · Bookings Locks &amp; Admin Dashboard</h3>
                     <ul>
-                        <li>In <strong>My Bookings</strong>: show locked <code>IN AIR</code> flight (<code>FL-1007</code>) and demonstrate <strong>Hold-to-Cancel</strong> refund on the new booking.</li>
-                        <li>Sign in as <strong>Admin</strong> (<code>admin@airline.com</code>): inspect live KPIs, <code>+ Add Flight</code> modal, and blocked deletion of booked/in-air flights.</li>
+                        <li>Show locked in-air flight and demonstrate <strong>Hold-to-Cancel</strong> instant refund.</li>
+                        <li>Sign in as Admin: live KPI stats, Add Flight dialog, and blocked deletion of active or booked flights.</li>
                     </ul>
                 </div>
             </div>
             <div class="callout green">
-                <strong>Demo Coverage Check:</strong> ✓ Core Features &nbsp;·&nbsp; ✓ GUI Workflow &nbsp;·&nbsp; ✓ Polymorphism in Action &nbsp;·&nbsp; ✓ Generic Sorting &nbsp;·&nbsp; ✓ Live Exception Handling
+                <strong>All 5 Demo Requirements Covered:</strong> Core Features · GUI Workflow · Polymorphism · Generic Sorting · Live Exception Handling
             </div>
             <div class="speaker-note">
-                🎙️ <strong>Driver (M2 · 3:00):</strong> Alt-Tab straight to the already-launched app sitting on the Login screen! Follow Steps 1–4 smoothly without swapping laptops. Keep an eye on the 3-minute mark.
+                🎙️ <strong>Driver (M2 · 3:00):</strong> Switch directly to the pre-launched app waiting on the Login screen. Follow Steps 1–4 cleanly on a single laptop with zero seat-swapping delay!
             </div>
         </section>
 
-        <!-- SLIDE 10: UNIT & INTEGRATION TESTING (BONUS) -->
+        <!-- SLIDE 10: JUNIT 5 TESTING BONUS -->
         <section class="slide" data-title="JUnit 5 Testing Bonus">
             <div class="slide-header">
                 <div>
                     <div class="slide-tag">Bonus · Automated Verification (+1 Mark)</div>
-                    <h1>JUnit 5 Test Suite — 191 / 191 Tests Passing</h1>
+                    <h1>JUnit 5 Test Suite — 191 / 191 Passing</h1>
                 </div>
                 <div class="slide-meta">
-                    <span class="badge green">50 Test Files · 53 Containers</span>
+                    <span class="badge green">50 Test Files · 0 Failures</span>
                     <span class="badge amber">Bonus: +1 Mark</span>
                 </div>
             </div>
@@ -497,27 +540,27 @@ compile done.
 [       <span class="term-green">191</span> tests successful      ]
 [         <span class="term-green">0</span> tests failed          ]
                     </div>
-                    <div class="callout green" style="margin-top:0.75rem;">
-                        <strong>Zero Flaky UI Dependencies:</strong> All business logic, payment factories, CSV round-trips, and exception paths run headlessly in <strong>~1.1 seconds</strong>.
+                    <div class="callout green">
+                        <strong>Fast &amp; Repeatable:</strong> Runs completely headless in <strong>~1.1 seconds</strong> across every module and integration workflow.
                     </div>
                 </div>
                 <div>
                     <table>
                         <thead>
-                            <tr><th>Test Suite Area</th><th>Files</th><th>Key Scenarios Verified</th></tr>
+                            <tr><th>Area</th><th>Files</th><th>What We Verify</th></tr>
                         </thead>
                         <tbody>
-                            <tr><td><strong>M1 Flights &amp; Sort</strong></td><td>11</td><td>3 flight types, search filters, comparators, generic merge sort stability</td></tr>
-                            <tr><td><strong>M2 Users &amp; Validation</strong></td><td>9</td><td>SHA-256 hashing, Luhn + MM/YY card validator, wallet funds, discounts</td></tr>
-                            <tr><td><strong>M3 Booking &amp; Seats</strong></td><td>4</td><td>Double-booking blocks, seat change, 2h cutoff &amp; in-air locks, deterministic tickets</td></tr>
-                            <tr><td><strong>M4 Payment &amp; Storage</strong></td><td>13</td><td>Card/Wallet/Cash pay &amp; refund, <code>CardNetwork</code>, RFC-4180 <code>CsvUtil</code>, corrupt rows</td></tr>
-                            <tr><td><strong>Exceptions &amp; E2E</strong></td><td>13</td><td>All 8 exceptions, <code>PersistenceRoundTripTest</code>, <code>FullPipelineIntegrationTest</code></td></tr>
+                            <tr><td><strong>Flights &amp; Sorting</strong></td><td>11</td><td>All 3 flight types, search filters, comparators, merge sort stability</td></tr>
+                            <tr><td><strong>Users &amp; Validation</strong></td><td>9</td><td>Password hashing, Luhn card checks, wallet rules, tier discounts</td></tr>
+                            <tr><td><strong>Booking &amp; Seats</strong></td><td>4</td><td>Double-booking blocks, seat changes, cutoff &amp; in-air locks, tickets</td></tr>
+                            <tr><td><strong>Payment &amp; CSV</strong></td><td>13</td><td>Card/Wallet/Cash pay &amp; refund, RFC-4180 escaping, corrupt rows</td></tr>
+                            <tr><td><strong>Exceptions &amp; E2E</strong></td><td>13</td><td>All 8 exceptions, full save-restart-reload round-trip &amp; checkout</td></tr>
                         </tbody>
                     </table>
                 </div>
             </div>
             <div class="speaker-note">
-                🎙️ <strong>Speaker (All / M4 · 0:30):</strong> Point out that we have 50 test files covering every single module plus two end-to-end integration suites: PersistenceRoundTripTest (proving save → restart → reload preserves shared Seat references, cancels PENDING holds, and prevents ID collisions) and FullPipelineIntegrationTest.
+                🎙️ <strong>Speaker (All · 0:30):</strong> Highlight our 191 passing JUnit 5 tests across 50 files — especially the full persistence round-trip test (save, restart, reload with shared seats and zero ID collisions) and end-to-end checkout pipeline test.
             </div>
         </section>
 
@@ -535,30 +578,30 @@ compile done.
             </div>
             <table>
                 <thead>
-                    <tr><th>Member</th><th>Module</th><th>Exact Classes Owned (Ready for Examiner Q&amp;A)</th></tr>
+                    <tr><th>Member</th><th>Module</th><th>Key Contributions</th></tr>
                 </thead>
                 <tbody>
-                    <tr><td><strong>Omar Almaz</strong></td><td><span class="badge">M1</span></td><td><code>Flight</code>, <code>Domestic/International/CharterFlight</code>, <code>Airline</code>, <code>Aircraft</code>, <code>Searchable</code>, <code>FlightManager</code>, <code>FlightComparators</code>, <code>SortUtils</code></td></tr>
-                    <tr><td><strong>Eiad Salama</strong></td><td><span class="badge green">M2</span></td><td><code>Person</code>, <code>Passenger</code>, <code>Regular/FrequentFlyer/VIPPassenger</code>, <code>Admin</code>, <code>Discountable</code>, <code>UserManager</code>, <code>Validator</code>, <code>RadarView</code>, <code>Passport*</code>, <code>Invoice</code></td></tr>
-                    <tr><td><strong>Zeiad Tarek</strong></td><td><span class="badge amber">M3</span></td><td><code>Seat</code>, <code>Economy/Business/FirstClassSeat</code>, <code>SeatMap</code>, <code>Booking</code>, <code>BookingStatus</code>, <code>Ticket</code>, <code>BookingManager</code>, <code>BookingPanel</code>, <code>TicketView</code></td></tr>
-                    <tr><td><strong>Amr Kassab</strong></td><td><span class="badge purple">M4</span></td><td><code>Payable</code>, <code>Payment</code>, <code>CreditCard/Wallet/CashPayment</code>, <code>CardNetwork</code>, <code>PricingService</code>, <code>PaymentManager</code>, <code>PaymentPanel</code>, <code>CsvUtil</code>, <code>FileStorage</code>, <code>DataSeeder</code>, <code>airline.exceptions.*</code></td></tr>
-                    <tr><td><strong>Mohamed Yehia</strong></td><td><span class="badge">M5</span></td><td><code>Main</code>, <code>ReservationSystem</code>, <code>MainFrame</code>, <code>Navigator</code>, <code>Screen</code>, <code>UiErrors</code>, <code>AdminPanel</code>, <code>FlightsPanel</code>, <code>BookingServiceAdapter</code>, <code>IdGenerator</code></td></tr>
+                    <tr><td><strong>Omar Almaz</strong></td><td><span class="badge">M1</span></td><td>Flight hierarchy (Domestic, International, Charter), flight search, comparators, and generic merge sort</td></tr>
+                    <tr><td><strong>Eiad Salama</strong></td><td><span class="badge green">M2</span></td><td>User &amp; passenger tiers, discount interface, validation, custom exception hierarchy, live radar, passport &amp; invoice</td></tr>
+                    <tr><td><strong>Zeiad Tarek</strong></td><td><span class="badge amber">M3</span></td><td>Seat classes, cabin seat map ownership, booking lifecycle &amp; cutoff locks, cinema seat picker &amp; boarding pass</td></tr>
+                    <tr><td><strong>Amr Kassab</strong></td><td><span class="badge purple">M4</span></td><td>Payment hierarchy &amp; card network detection, pricing engine, checkout UI, RFC-4180 CSV storage &amp; data seeder</td></tr>
+                    <tr><td><strong>Mohamed Yehia</strong></td><td><span class="badge">M5</span></td><td>System facade &amp; atomic rollbacks, app shell &amp; screen navigation, error boundary, admin dashboard &amp; ID generator</td></tr>
                 </tbody>
             </table>
 
             <details class="qa-drawer">
-                <summary>⚡ Quick Backup Reference — Extensibility &amp; Architecture Answers (Click if asked)</summary>
+                <summary>⚡ Quick Q&amp;A Backup Reference (Click if examiner asks about design choices)</summary>
                 <div class="qa-body">
                     <ul>
-                        <li><strong>Add a Passenger Tier / Seat / Flight / Payment Method:</strong> Add 1 subclass implementing the corresponding abstract base or interface (<code>Discountable</code> / <code>Payable</code>); zero edits to managers or <code>ReservationSystem</code>.</li>
-                        <li><strong>Why put <code>removeFlight</code> / <code>removePassenger</code> in <code>ReservationSystem</code>?</strong> Enforces referential integrity in business logic (not just UI), preventing orphaned foreign keys in <code>bookings.csv</code>.</li>
-                        <li><strong>How do we prevent CSV data corruption?</strong> <code>CsvUtil</code> implements RFC-4180 quoting/state-machine parsing; <code>FileStorage.loadAllLenient()</code> observes IDs early, backs up original CSVs to <code>data/backup-&lt;timestamp&gt;/</code>, and skips only malformed rows.</li>
+                        <li><strong>Adding new tiers, seats, flights, or payments:</strong> Add 1 new subclass implementing the existing base/interface — zero changes to managers.</li>
+                        <li><strong>Why enforce deletion guards in the Facade?</strong> Keeps referential integrity enforced at the business layer so no caller can break CSV foreign keys.</li>
+                        <li><strong>How do we prevent CSV corruption?</strong> RFC-4180 quoting/state-machine parsing, early ID observation, automatic timestamped backups, and lenient row skipping on startup.</li>
                     </ul>
                 </div>
             </details>
 
             <div class="speaker-note">
-                🎙️ <strong>Speaker (All 5 Members · 2:00):</strong> Each member gives a crisp 15-second summary of their module, then open the floor for examiner questions! Tip: press U anytime during Q&amp;A to jump back into the zoomable UML diagram.
+                🎙️ <strong>Speaker (All 5 Members · 2:00):</strong> Each member gives a crisp 15-second summary of what they built, then invite questions! Press U anytime to zoom into the interactive UML diagram during Q&amp;A.
             </div>
         </section>
 
@@ -590,7 +633,7 @@ compile done.
                 <button onclick="fitUml()" title="Fit Full Diagram (0)">⤢ Fit All</button>
                 <button onclick="resetUml100()" title="Actual Size">100%</button>
                 <button id="uml-cross-btn" onclick="toggleUmlCrossEdges()">🔗 Cross-Module Links: ON</button>
-                <button style="border-color:var(--accent-red); color:var(--accent-red);" onclick="closeUmlModal()" title="Close (Esc)">✕ Close (Esc)</button>
+                <button style="border-color:#f87171; color:#fecaca;" onclick="closeUmlModal()" title="Close (Esc)">✕ Close (Esc)</button>
             </div>
         </div>
         <div class="uml-focus-bar">
@@ -598,13 +641,13 @@ compile done.
                 <button class="pill-btn active-pill" data-focus="all" onclick="focusUmlModule('all')">All Modules</button>
                 <button class="pill-btn" data-focus="flights" onclick="focusUmlModule('flights')">M1 Flights</button>
                 <button class="pill-btn" data-focus="users" onclick="focusUmlModule('users')">M2 Users</button>
+                <button class="pill-btn" data-focus="exceptions" onclick="focusUmlModule('exceptions')">M2 Exceptions (Eiad)</button>
                 <button class="pill-btn" data-focus="booking" onclick="focusUmlModule('booking')">M3 Booking</button>
                 <button class="pill-btn" data-focus="payment" onclick="focusUmlModule('payment')">M4 Payment</button>
                 <button class="pill-btn" data-focus="storage" onclick="focusUmlModule('storage')">M4 Storage</button>
-                <button class="pill-btn" data-focus="exceptions" onclick="focusUmlModule('exceptions')">Exceptions</button>
                 <button class="pill-btn" data-focus="app" onclick="focusUmlModule('app')">M5 App &amp; UI</button>
             </div>
-            <span style="font-size:0.78rem; color:var(--text-muted);">Scroll to zoom toward cursor · Drag to pan · Double-click to zoom in</span>
+            <span style="font-size:0.78rem; color:#cbd5e1;">Scroll to zoom toward cursor · Drag to pan · Double-click to zoom in</span>
         </div>
         <div id="uml-stage" class="uml-stage">
             <div id="uml-viewport" class="uml-viewport"></div>
