@@ -139,35 +139,108 @@ body {
     100% { transform: translate(calc(100vw + 80px), 18px) rotate(360deg); opacity: 0; }
 }
 
-/* Tiny calm cruiser plane gliding across the upper sky */
+/* Animated fleet of airplanes cruising at different parallax altitudes */
 .sky-plane {
     position: absolute;
-    top: 9%;
-    left: -200px;
     display: flex;
     align-items: center;
     gap: 4px;
-    opacity: 0.72;
-    animation: planeGlide 46s linear infinite;
-    animation-delay: -15s;
+    will-change: transform;
+    filter: drop-shadow(0 3px 6px rgba(14, 52, 98, 0.25));
 }
 
 .plane-trail {
-    width: 110px;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.78));
-    border-radius: 2px;
+    height: 2.5px;
+    border-radius: 3px;
 }
 
-.plane-icon {
-    font-size: 16px;
-    color: #fffef5;
-    text-shadow: 0 2px 6px rgba(15, 50, 95, 0.35);
+.plane-trail.east {
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.22) 35%, rgba(255, 255, 255, 0.85) 100%);
 }
 
-@keyframes planeGlide {
-    0%   { transform: translate(0, 14px); }
-    100% { transform: translate(calc(100vw + 300px), -22px); }
+.plane-trail.west {
+    background: linear-gradient(270deg, transparent 0%, rgba(255, 255, 255, 0.22) 35%, rgba(255, 255, 255, 0.85) 100%);
+}
+
+.plane-trail-dual {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+/* 1. High-altitude jet cruising left -> right (behind clouds) */
+.plane-1 {
+    top: 8%;
+    left: -260px;
+    opacity: 0.92;
+    animation: flyEastGentle 44s linear infinite;
+    animation-delay: -13s;
+}
+.plane-1 .plane-trail { width: 145px; }
+
+/* 2. Mid-sky sunlit gold-accent jet gliding right -> left (visible on right sky) */
+.plane-2 {
+    top: 26%;
+    right: -280px;
+    opacity: 0.94;
+    animation: flyWestGentle 52s linear infinite;
+    animation-delay: -4s;
+}
+.plane-2 .plane-trail { width: 135px; }
+
+/* 3. Climbing navy-and-gold flagship jet ascending left -> right (visible on left sky) */
+.plane-3 {
+    top: 56%;
+    left: -300px;
+    opacity: 0.96;
+    animation: flyEastClimb 48s linear infinite;
+    animation-delay: -6s;
+}
+.plane-3 .plane-trail { width: 155px; height: 2px; }
+
+/* 4. Cozy Stardew crimson propeller plane cruising over the hills */
+.plane-4 {
+    top: 76%;
+    left: -240px;
+    opacity: 0.96;
+    animation: flyEastBob 62s linear infinite;
+    animation-delay: -5s;
+}
+.plane-4 .plane-trail { width: 95px; border-top: 2px dashed rgba(255, 255, 255, 0.72); background: none; height: 0; }
+
+/* 5. Distant high silhouette jet going right -> left for parallax depth */
+.plane-5 {
+    top: 13%;
+    right: -220px;
+    opacity: 0.65;
+    animation: flyWestGentle 74s linear infinite;
+    animation-delay: -26s;
+}
+.plane-5 .plane-trail { width: 110px; height: 1.8px; }
+
+@keyframes flyEastGentle {
+    0%   { transform: translate(0, 12px) rotate(-2deg); }
+    50%  { transform: translate(calc(55vw + 160px), -6px) rotate(-1deg); }
+    100% { transform: translate(calc(100vw + 380px), -20px) rotate(-2deg); }
+}
+
+@keyframes flyWestGentle {
+    0%   { transform: translate(0, -10px) rotate(2deg); }
+    50%  { transform: translate(calc(-55vw - 160px), 8px) rotate(1deg); }
+    100% { transform: translate(calc(-100vw - 380px), 22px) rotate(2deg); }
+}
+
+@keyframes flyEastClimb {
+    0%   { transform: translate(0, 0) rotate(-14deg); }
+    100% { transform: translate(calc(100vw + 420px), -48vh) rotate(-14deg); }
+}
+
+@keyframes flyEastBob {
+    0%   { transform: translate(0, 0) rotate(-1deg); }
+    25%  { transform: translate(calc(28vw + 90px), -12px) rotate(-3deg); }
+    50%  { transform: translate(calc(56vw + 180px), 4px) rotate(2deg); }
+    75%  { transform: translate(calc(82vw + 270px), -10px) rotate(-2deg); }
+    100% { transform: translate(calc(100vw + 360px), -4px) rotate(0deg); }
 }
 
 /* Soft Stardew distant mountains & meadow horizon silhouette */
