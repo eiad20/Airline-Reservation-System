@@ -69,37 +69,39 @@ The login screen includes **1-click Quick Demo Sign-In** pills, or you can enter
 
 ## Build, Run & Test
 
-Requires **Java 17+** (matching your **JavaFX SDK** version).
+Requires a **JDK matching your JavaFX SDK major version** (minimum Java 17; e.g., **JavaFX SDK 27** requires **JDK 25/27**, while **JavaFX SDK 21** requires **JDK 21**). Note that if your IDE defaults to JDK 21 while using JavaFX SDK 27, point your project/terminal to JDK 27 to avoid `UnsupportedClassVersionError`.
 
-### macOS / Linux
+### macOS / Linux / Git Bash
 ```bash
-PATH_TO_FX=/path/to/javafx-sdk/lib ./run.sh        # build and launch the app
-PATH_TO_FX=/path/to/javafx-sdk/lib ./run.sh test   # build and run JUnit 5 tests
+JAVAFX_LIB=/path/to/javafx-sdk/lib ./run.sh        # build and launch the app
+JAVAFX_LIB=/path/to/javafx-sdk/lib ./run.sh test   # compile and run the JUnit 5 test suite
 ```
 
 ### Windows (PowerShell)
 ```powershell
-$jfx = "G:\javafx-sdk-27.0.1.1\lib"
-$out = "out\production\Airline-Reservation-System"
+$javac = "C:\Users\ziads\.jdks\openjdk-27.0.1.1\bin\javac.exe"
+$java  = "C:\Users\ziads\.jdks\openjdk-27.0.1.1\bin\java.exe"
+$jfx   = "G:\javafx-sdk-27.0.1.1\lib"
+$out   = "out\production\Airline-Reservation-System"
 
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $src = Get-ChildItem -Path "src" -Filter "*.java" -Recurse | ForEach-Object { $_.FullName }
-javac --module-path $jfx --add-modules javafx.controls,javafx.graphics -d $out $src
+& $javac --module-path $jfx --add-modules javafx.controls,javafx.graphics -d $out $src
 
 Copy-Item "src\airline\preview\resources\*" "$out\airline\preview\resources" -Recurse -Force
 Copy-Item "src\airline\ui\resources\*" "$out\airline\ui\resources" -Recurse -Force
 
-java --module-path $jfx --add-modules javafx.controls,javafx.graphics -cp $out airline.Main
+& $java --module-path $jfx --add-modules javafx.controls,javafx.graphics -cp $out airline.Main
 ```
 
-### Run Tests (JUnit 5 — 192 tests)
+### Run Tests (JUnit 5)
 ```powershell
 $junit = "lib\junit-platform-console-standalone-1.11.4.jar"
 $testOut = "out\test"
 New-Item -ItemType Directory -Force -Path $testOut | Out-Null
 $tests = Get-ChildItem -Path "test" -Filter "*.java" -Recurse | ForEach-Object { $_.FullName }
-javac --module-path $jfx --add-modules javafx.controls,javafx.graphics -cp "$out;$junit" -d $testOut $tests
-java --module-path $jfx --add-modules javafx.controls,javafx.graphics -jar $junit execute --class-path "$out;$testOut" --scan-class-path --details=summary
+& $javac --module-path $jfx --add-modules javafx.controls,javafx.graphics -cp "$out;$junit" -d $testOut $tests
+& $java --module-path $jfx --add-modules javafx.controls,javafx.graphics -jar $junit execute --class-path "$out;$testOut" --scan-class-path --details=summary
 ```
 
 ---

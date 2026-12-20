@@ -455,9 +455,19 @@ public class AdminPanel extends VBox {
                             + " (" + f.getOrigin() + " \u2192 " + f.getDestination()
                             + "): flight is currently in the air.");
                     actionBtn.setDisable(true);
+                } else if (hasBookingsForFlight(f.getFlightId())) {
+                    selectionHint.setText("\uD83D\uDD12 Cannot remove " + f.getFlightId()
+                            + ": bookings exist for this flight (even cancelled ones are kept for history).");
+                    actionBtn.setDisable(true);
                 } else {
+                    String charterNote = "";
+                    if (f instanceof CharterFlight cf) {
+                        int booked = rs.getBookingManager().getConfirmedPassengerCount(f.getFlightId());
+                        charterNote = " \u00B7 Charter min: " + booked + "/" + cf.getMinPassengers()
+                                + (booked >= cf.getMinPassengers() ? " (met)" : " (below min)");
+                    }
                     selectionHint.setText("Selected: " + f.getFlightId() + " (" + f.getOrigin()
-                            + " \u2192 " + f.getDestination() + ") \u00B7 " + flightStateLabel(f));
+                            + " \u2192 " + f.getDestination() + ") \u00B7 " + flightStateLabel(f) + charterNote);
                     actionBtn.setDisable(false);
                 }
             }
@@ -469,6 +479,10 @@ public class AdminPanel extends VBox {
                     actionBtn.setDisable(true);
                 } else if (!(p instanceof Passenger)) {
                     selectionHint.setText("Selected: " + p.getName() + " (Admin accounts cannot be removed here).");
+                    actionBtn.setDisable(true);
+                } else if (hasBookingsForPassenger(p.getId())) {
+                    selectionHint.setText("\uD83D\uDD12 Cannot remove " + p.getName()
+                            + ": bookings exist for this passenger.");
                     actionBtn.setDisable(true);
                 } else {
                     selectionHint.setText("Selected: " + p.getId() + " \u00B7 " + p.getName() + " (" + p.getRole() + ")");
@@ -702,11 +716,30 @@ public class AdminPanel extends VBox {
                 if ("Domestic".equals(t)) {
                     flight = new DomesticFlight(flightId, orig, dest, dep, arr, basePrice, aircraft, airline);
                 } else if ("Charter".equals(t)) {
-                    double fee = Double.parseDouble(charterFeeField.getText().trim());
-                    int minPax = Integer.parseInt(minPaxField.getText().trim());
+                    double fee;
+                    int minPax;
+                    try {
+                        fee = Double.parseDouble(charterFeeField.getText().trim());
+                    } catch (NumberFormatException ex) {
+                        throw new InvalidInputException("Charter Fee must be a valid number.");
+                    }
+                    try {
+                        minPax = Integer.parseInt(minPaxField.getText().trim());
+                    } catch (NumberFormatException ex) {
+                        throw new InvalidInputException("Min Passengers must be a valid whole number.");
+                    }
+                    if (minPax > aircraft.getSeatCapacity()) {
+                        throw new InvalidInputException("Min Passengers (" + minPax
+                                + ") cannot exceed aircraft capacity (" + aircraft.getSeatCapacity() + ").");
+                    }
                     flight = new CharterFlight(flightId, orig, dest, dep, arr, basePrice, aircraft, airline, fee, minPax);
                 } else {
-                    double tax = Double.parseDouble(taxField.getText().trim());
+                    double tax;
+                    try {
+                        tax = Double.parseDouble(taxField.getText().trim());
+                    } catch (NumberFormatException ex) {
+                        throw new InvalidInputException("International Tax must be a valid number.");
+                    }
                     flight = new InternationalFlight(
                             flightId, orig, dest, dep, arr, basePrice, aircraft, airline, visaCheck.isSelected(), tax);
                 }
@@ -747,6 +780,26 @@ public class AdminPanel extends VBox {
         };
     }
 
+    private boolean hasBookingsForFlight(String flightId) {
+        if (flightId == null) return false;
+        for (Booking b : rs.getBookingManager().getAllBookings()) {
+            if (b.getFlight() != null && flightId.equalsIgnoreCase(b.getFlight().getFlightId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hasBookingsForPassenger(String passengerId) {
+        if (passengerId == null) return false;
+        for (Booking b : rs.getBookingManager().getAllBookings()) {
+            if (b.getPassenger() != null && passengerId.equalsIgnoreCase(b.getPassenger().getId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void removeFlight() {
         Flight f = flightTable.getSelectionModel().getSelectedItem();
         if (f == null) return;
@@ -754,6 +807,13 @@ public class AdminPanel extends VBox {
             UiErrors.run(() -> {
                 throw new InvalidInputException(
                         "Cannot remove flight " + f.getFlightId() + ": the flight is currently in the air.");
+            });
+            return;
+        }
+        if (hasBookingsForFlight(f.getFlightId())) {
+            UiErrors.run(() -> {
+                throw new InvalidInputException(
+                        "Cannot remove flight " + f.getFlightId() + ": bookings exist for this flight.");
             });
             return;
         }
@@ -770,6 +830,13 @@ public class AdminPanel extends VBox {
         if (p == null) return;
         if (!(p instanceof Passenger)) {
             new Alert(Alert.AlertType.INFORMATION, "Only passengers can be removed here.").showAndWait();
+            return;
+        }
+        if (hasBookingsForPassenger(p.getId())) {
+            UiErrors.run(() -> {
+                throw new InvalidInputException(
+                        "Cannot remove passenger " + p.getName() + ": bookings exist for this passenger.");
+            });
             return;
         }
         if (confirm("Remove Passenger", "Remove passenger " + p.getName() + " (" + p.getId() + ")?")

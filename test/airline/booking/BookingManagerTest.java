@@ -67,11 +67,16 @@ class BookingManagerTest {
         assertEquals(Ticket.deriveTicketId(booking.getBookingId()), ticket.getTicketId());
         assertEquals(ticket, bm.getTicket(booking.getBookingId()));
 
-        // Change seat swaps atomically
+        // Change seat swaps atomically within same cabin class
         bm.changeSeat(booking.getBookingId(), "11B");
         assertTrue(seatMap.getSeat("10A").isAvailable());
         assertFalse(seatMap.getSeat("11B").isAvailable());
         assertEquals("11B", booking.getSeat().getSeatNumber());
+
+        // Free cross-class upgrade (Economy -> First) is rejected
+        assertThrows(InvalidInputException.class, () -> bm.changeSeat(booking.getBookingId(), "1A"));
+        assertEquals("11B", booking.getSeat().getSeatNumber());
+        assertTrue(seatMap.getSeat("1A").isAvailable());
 
         // Cancel releases seat and blocks subsequent ticket lookup and double-cancel
         bm.cancelBooking(booking.getBookingId());

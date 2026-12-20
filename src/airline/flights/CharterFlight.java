@@ -39,7 +39,7 @@ public class CharterFlight extends Flight {
             int minPassengers) {
         super(flightId, origin, destination, departureTime, arrivalTime, basePrice, aircraft, airline);
         this.fixedPrice = validateFixedPrice(fixedPrice);
-        this.minPassengers = validateMinPassengers(minPassengers);
+        this.minPassengers = validateMinPassengers(minPassengers, aircraft);
     }
 
     /**
@@ -77,7 +77,7 @@ public class CharterFlight extends Flight {
      * @throws InvalidInputException if {@code minPassengers <= 0}
      */
     public void setMinPassengers(int minPassengers) {
-        this.minPassengers = validateMinPassengers(minPassengers);
+        this.minPassengers = validateMinPassengers(minPassengers, getAircraft());
     }
 
     /**
@@ -101,9 +101,14 @@ public class CharterFlight extends Flight {
      * @return validated minimum passenger count
      * @throws InvalidInputException if {@code minPassengers <= 0}
      */
-    private static int validateMinPassengers(int minPassengers) {
+    private static int validateMinPassengers(int minPassengers, Aircraft aircraft) {
         if (minPassengers <= 0) {
             throw new InvalidInputException("Minimum passengers must be greater than zero.");
+        }
+        if (aircraft != null && minPassengers > aircraft.getSeatCapacity()) {
+            throw new InvalidInputException(
+                    "Minimum passengers (" + minPassengers
+                            + ") cannot exceed aircraft capacity (" + aircraft.getSeatCapacity() + ").");
         }
         return minPassengers;
     }

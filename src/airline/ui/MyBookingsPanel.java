@@ -886,9 +886,15 @@ public class MyBookingsPanel extends StackPane {
 
         StackPane summaryStack = new StackPane(summaryBox, cancelledStamp);
 
+        boolean isConfirmedBooking = "CONFIRMED".equalsIgnoreCase(item.getStatus());
+        String refundText = isConfirmedBooking
+                ? String.format(Locale.ROOT, " A full refund of $%.2f will be credited to your wallet.",
+                        Math.round(item.getPrice() * 100.0) / 100.0)
+                : "";
         Label warningNote = new Label("Seat " + safe(item.getSeatNumber())
-                + " will be released immediately and this booking will be marked CANCELLED. "
-                + "Press and hold the button below to confirm.");
+                + " will be released immediately and this booking will be marked CANCELLED."
+                + refundText
+                + " Press and hold the button below to confirm.");
         warningNote.setWrapText(true);
         warningNote.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #475569;");
 
@@ -934,9 +940,16 @@ public class MyBookingsPanel extends StackPane {
             seq.setOnFinished(ev -> {
                 modalAnimating = false;
                 closeModal();
-                showSuccess("Booking " + item.getBookingId() + " cancelled and seat "
-                        + safe(item.getSeatNumber()) + " released.");
+                String refundMsg = isConfirmedBooking
+                        ? String.format(Locale.ROOT, " and $%.2f refunded to your wallet.",
+                                Math.round(item.getPrice() * 100.0) / 100.0)
+                        : ".";
+                showSuccess("Booking " + item.getBookingId() + " cancelled, seat "
+                        + safe(item.getSeatNumber()) + " released" + refundMsg);
                 refresh();
+                if (onWalletChanged != null) {
+                    onWalletChanged.run();
+                }
             });
             seq.play();
         });

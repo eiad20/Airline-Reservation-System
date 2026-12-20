@@ -13,6 +13,8 @@ import airline.flights.FlightManager;
 import airline.payment.Payment;
 import airline.payment.PaymentManager;
 import airline.payment.PaymentStatus;
+import airline.payment.WalletPayment;
+import airline.users.FrequentFlyer;
 import airline.users.Passenger;
 import airline.users.UserManager;
 
@@ -45,6 +47,7 @@ public class ReservationSystem {
         try {
             paid = paymentManager.pay(booking, method);
             bookingManager.confirmBooking(booking.getBookingId(), paid.getPaymentId());
+            awardMilesIfEligible(booking);
             return booking;
         } catch (AirlineException | RuntimeException e) {
             rollback(booking, paid, e);
@@ -63,9 +66,17 @@ public class ReservationSystem {
     public void confirmPaid(Booking booking, Payment payment) throws AirlineException {
         try {
             bookingManager.confirmBooking(booking.getBookingId(), payment.getPaymentId());
+            awardMilesIfEligible(booking);
         } catch (AirlineException | RuntimeException e) {
             rollback(booking, payment, e);
             throw e;
+        }
+    }
+
+    private void awardMilesIfEligible(Booking booking) {
+        if (booking != null && booking.getPassenger() instanceof FrequentFlyer ff && booking.getFlight() != null) {
+            int earned = Math.max(100, (int) Math.round(booking.getFlight().calculatePrice()));
+            ff.addMiles(earned);
         }
     }
 
@@ -97,6 +108,10 @@ public class ReservationSystem {
                 Payment p = paymentManager.findByBookingId(bookingId);
                 if (p.getStatus() == PaymentStatus.COMPLETED) {
                     paymentManager.refund(bookingId);
+                    // WalletPayment.refund already credits the wallet; credit Card/Cash refunds to wallet too
+                    if (!(p instanceof WalletPayment) && p.getAmount() > 0.0) {
+                        b.getPassenger().deposit(p.getAmount());
+                    }
                 }
             } catch (PaymentFailedException noPayment) {
                 // no payment found, nothing to refund

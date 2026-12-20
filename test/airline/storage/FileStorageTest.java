@@ -161,6 +161,7 @@ class FileStorageTest {
 
         Booking loadedConfirmed = loaded.getBookingManager().findBookingById(confirmed.getBookingId());
         assertEquals(BookingStatus.CONFIRMED, loadedConfirmed.getStatus());
+        assertEquals(walletPay.getPaymentId(), loadedConfirmed.getPaymentId());
         assertFalse(loaded.getBookingManager().getSeatMap("FL-1010").getSeat("10A").isAvailable());
         assertSame(loadedConfirmed.getSeat(), loaded.getBookingManager().getSeatMap("FL-1010").getSeat("10A"));
         assertTrue(eiadLoaded.getBookingIds().contains(confirmed.getBookingId()));
@@ -173,7 +174,10 @@ class FileStorageTest {
         assertEquals(3, loaded.getPaymentManager().getAllPayments().size());
         CreditCardPayment loadedCard = assertInstanceOf(CreditCardPayment.class,
                 loaded.getPaymentManager().findByBookingId(cardBooking.getBookingId()));
-        assertEquals("4242424242424242", loadedCard.getCardNumber());
+        // Card PAN must be masked on disk and after reload (last 4 digits only)
+        assertEquals("****-****-****-4242", loadedCard.getCardNumber());
+        String rawPaymentsCsv = Files.readString(tempDir.resolve("payments.csv"), StandardCharsets.UTF_8);
+        assertFalse(rawPaymentsCsv.contains("4242424242424242"));
         assertEquals(PaymentStatus.COMPLETED, loadedCard.getStatus());
     }
 
@@ -198,5 +202,26 @@ class FileStorageTest {
         assertThrows(InvalidInputException.class, () -> new FileStorage("  "));
         assertThrows(InvalidInputException.class, () -> new FileStorage(tempDir).saveAll(null));
         assertThrows(InvalidInputException.class, () -> new FileStorage(tempDir).loadAll(null));
+
+        // Lenient loader skips only the bad row while preserving valid flights & backupExistingCsvs preserves files
+        Path mixedDir = tempDir.resolve("mixed");
+        ReservationSystem validRs = new ReservationSystem();
+        validRs.getFlightManager().addFlight(new DomesticFlight(
+                "FL-9999", "CAI", "SSH", DEP, ARR, 180.0,
+                new Aircraft("Airbus A320", 180, 6), new Airline("EgyptAir", "MS")));
+        FileStorage mixedStorage = new FileStorage(mixedDir);
+        mixedStorage.saveAll(validRs);
+        Files.writeString(mixedDir.resolve("flights.csv"),
+                Files.readString(mixedDir.resolve("flights.csv"), StandardCharsets.UTF_8)
+                        + "BAD,TYPO,ROW\n", StandardCharsets.UTF_8);
+
+        ReservationSystem recovered = new ReservationSystem();
+        var warnings = mixedStorage.loadAllLenient(recovered);
+        assertEquals(1, warnings.size());
+        assertEquals(1, recovered.getFlightManager().getAllFlights().size());
+
+        Path backup = mixedStorage.backupExistingCsvs();
+        assertNotNull(backup);
+        assertTrue(Files.isRegularFile(backup.resolve("flights.csv")));
     }
 }

@@ -1545,6 +1545,10 @@ public class PaymentPanel extends StackPane {
         }
 
         lastInvoice = created[0];
+        // confirm the booking & persist immediately before starting animations so closing/leaving cannot lose it
+        if (onPaymentSuccess != null) {
+            onPaymentSuccess.accept(lastInvoice);
+        }
         if (METHOD_WALLET.equals(selectedMethod)) {
             animateWalletBalanceRoll(previousWallet, currentBooking.getPassenger().getWalletBalance());
             if (onWalletChanged != null) {
@@ -2316,9 +2320,6 @@ public class PaymentPanel extends StackPane {
                     + " completed (" + formatMoney(invoice.getTotalAmount()) + ").");
             spawnGoldSparkles(22);
             openInvoiceOverlay(invoice);
-            if (onPaymentSuccess != null) {
-                onPaymentSuccess.accept(invoice);
-            }
         });
     }
 

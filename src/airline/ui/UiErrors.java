@@ -33,6 +33,9 @@ public final class UiErrors {
         } catch (AirlineException | InvalidInputException e) {
             show(e.getMessage());
             return false;
+        } catch (NumberFormatException e) {
+            show("Please enter a valid numeric value.");
+            return false;
         }
     }
 

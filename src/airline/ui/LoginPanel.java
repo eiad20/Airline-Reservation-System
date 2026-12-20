@@ -230,10 +230,9 @@ public class LoginPanel extends StackPane {
         regNationalityField.setPromptText("e.g. Egyptian");
         regNationalityField.setStyle(INPUT_STYLE);
 
-        regTierBox.getItems().setAll("Regular", "Frequent Flyer (10% off)", "VIP (20% off)");
-        regTierBox.setValue("Regular");
-        regTierBox.setMaxWidth(Double.MAX_VALUE);
-        regTierBox.setStyle(INPUT_STYLE);
+        Label tierNote = new Label("New accounts start as Regular \u00B7 Upgrade tiers via loyalty & miles.");
+        tierNote.setWrapText(true);
+        tierNote.setStyle("-fx-font-size: 11px; -fx-text-fill: #64748B; -fx-font-style: italic;");
 
         HBox passportRow = new HBox(10.0,
                 labeledField("Passport", regPassportField),
@@ -253,7 +252,7 @@ public class LoginPanel extends StackPane {
                 labeledField("Phone", regPhoneField),
                 labeledField("Password", regPasswordField),
                 passportRow,
-                labeledField("Passenger Tier", regTierBox),
+                tierNote,
                 registerBtn
         );
     }
@@ -284,8 +283,9 @@ public class LoginPanel extends StackPane {
             String passport = regPassportField.getText();
             String nationality = regNationalityField.getText();
 
-            Passenger passenger = createPassengerByTier(
-                    regTierBox.getValue(), id, name, email, phone, hash, passport, nationality);
+            // Public self-registration always creates a RegularPassenger (no free VIP/Frequent tiers)
+            Passenger passenger = new RegularPassenger(
+                    id, name, email, phone, hash, passport, nationality);
 
             userManager.register(passenger);
             clearRegistrationFields();

@@ -14,6 +14,18 @@ if [ ! -d "$JAVAFX_LIB" ]; then
     exit 1
 fi
 
+# optional test runner: JAVAFX_LIB=/path/to/javafx/lib ./run.sh test
+if [ "${1:-}" = "test" ]; then
+    JAVAFX_LIB="$JAVAFX_LIB" "$SCRIPT_DIR/compile.sh" --tests
+    exec java \
+        --module-path "$JAVAFX_LIB" \
+        --add-modules javafx.controls,javafx.graphics,javafx.base \
+        -jar lib/junit-platform-console-standalone-1.11.4.jar execute \
+        --class-path "out:out-test" \
+        --scan-class-path \
+        --details=summary
+fi
+
 # compile first if out/ has not been built yet
 if [ ! -f "out/airline/Main.class" ]; then
     echo "compiled classes not found, running compile.sh first..."

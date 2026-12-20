@@ -323,21 +323,37 @@ public class DataSeeder {
             Passenger layla = rs.getUserManager().findById("PS-2006");
 
             // 1. Confirmed scheduled bookings (modifiable: change seat & cancel allowed)
-            rs.bookAndPay(eiad, "FL-1001", "2A", new CashPayment(eiad));
-            rs.bookAndPay(omar, "FL-1002", "8A", new WalletPayment(omar));
-            rs.bookAndPay(layla, "FL-1006", "1A", new CashPayment(layla));
+            runDemoStep("Eiad FL-1001", () -> rs.bookAndPay(eiad, "FL-1001", "2A", new CashPayment(eiad)));
+            // Economy seat 12A fits comfortably inside Omar's $600 wallet balance
+            runDemoStep("Omar FL-1002", () -> rs.bookAndPay(omar, "FL-1002", "12A", new WalletPayment(omar)));
+            runDemoStep("Layla FL-1006", () -> rs.bookAndPay(layla, "FL-1006", "1A", new CashPayment(layla)));
 
             // 2. Cancelled booking (shows CANCELLED badge)
-            Booking cancelled = rs.holdSeat(sara, "FL-1003", "12A");
-            rs.cancelBooking(cancelled.getBookingId());
+            runDemoStep("Sara FL-1003 cancelled", () -> {
+                Booking cancelled = rs.holdSeat(sara, "FL-1003", "12A");
+                rs.cancelBooking(cancelled.getBookingId());
+            });
 
             // 3. Confirmed IN AIR booking (shows IN AIR badge & locked cancel/change seat)
-            restoreDemoConfirmedBooking(rs, eiad, "FL-1007", "4A");
+            runDemoStep("Eiad FL-1007 in-air", () -> restoreDemoConfirmedBooking(rs, eiad, "FL-1007", "4A"));
 
             // 4. Confirmed LANDED booking (shows LANDED / ARRIVED lock)
-            restoreDemoConfirmedBooking(rs, eiad, "FL-1012", "6C");
-        } catch (AirlineException | RuntimeException ignored) {
-            // keep startup resilient if any demo booking cannot be created
+            runDemoStep("Eiad FL-1012 landed", () -> restoreDemoConfirmedBooking(rs, eiad, "FL-1012", "6C"));
+        } catch (AirlineException | RuntimeException e) {
+            System.err.println("Demo booking seeding failed: " + e.getMessage());
+        }
+    }
+
+    @FunctionalInterface
+    private interface DemoBookingAction {
+        void run() throws AirlineException;
+    }
+
+    private static void runDemoStep(String label, DemoBookingAction action) {
+        try {
+            action.run();
+        } catch (AirlineException | RuntimeException e) {
+            System.err.println("Demo booking '" + label + "' failed: " + e.getMessage());
         }
     }
 

@@ -20,10 +20,23 @@ public class Main extends Application {
     @Override
     public void start(Stage stage) {
         rs = new ReservationSystem();
-        boolean hasData = Files.isRegularFile(storage.getDataDir().resolve("flights.csv"));
+        boolean hasData = Files.isRegularFile(storage.getDataDir().resolve("flights.csv"))
+                || Files.isRegularFile(storage.getDataDir().resolve("users.csv"));
         try {
             if (hasData) {
-                storage.loadAll(rs);
+                java.util.List<String> warnings = storage.loadAllLenient(rs);
+                if (!warnings.isEmpty()) {
+                    try {
+                        var backup = storage.backupExistingCsvs();
+                        System.err.println("Skipped " + warnings.size()
+                                + " corrupt CSV row(s); original CSVs backed up to: " + backup);
+                    } catch (java.io.IOException backupErr) {
+                        System.err.println("Could not back up CSVs: " + backupErr.getMessage());
+                    }
+                    for (String w : warnings) {
+                        System.err.println("  - " + w);
+                    }
+                }
             } else {
                 DataSeeder seeder = new DataSeeder();
                 seeder.seed(rs);
@@ -32,7 +45,15 @@ public class Main extends Application {
                 storage.saveAll(rs);
             }
         } catch (RuntimeException e) {
-            System.err.println("Could not load saved data, starting from sample data: " + e.getMessage());
+            System.err.println("Could not load saved data: " + e.getMessage());
+            try {
+                var backup = storage.backupExistingCsvs();
+                if (backup != null) {
+                    System.err.println("Backed up existing CSVs before re-seeding to: " + backup);
+                }
+            } catch (java.io.IOException backupErr) {
+                System.err.println("Could not back up existing CSVs: " + backupErr.getMessage());
+            }
             rs = new ReservationSystem();
             DataSeeder seeder = new DataSeeder();
             seeder.seed(rs);

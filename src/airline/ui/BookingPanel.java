@@ -226,13 +226,20 @@ public class BookingPanel extends StackPane {
                 safe(currentFlight.getAirline().getName()),
                 safe(currentFlight.getAircraft().getModel())));
         flightRouteLabel.setText(safe(currentFlight.getOrigin()) + "  →  " + safe(currentFlight.getDestination()));
+        String charterInfo = "";
+        if (currentFlight instanceof airline.flights.CharterFlight cf) {
+            int confirmed = bookingManager.getConfirmedPassengerCount(cf.getFlightId());
+            charterInfo = String.format(Locale.ROOT, "\nCharter min: %d / %d passengers",
+                    confirmed, cf.getMinPassengers());
+        }
         flightMetaLabel.setText(String.format(
                 Locale.ROOT,
-                "Flight %s  ·  %s\nDep: %s\nArr: %s",
+                "Flight %s  ·  %s\nDep: %s\nArr: %s%s",
                 safe(currentFlight.getFlightId()),
                 safe(currentFlight.getFlightType()),
                 currentFlight.getDepartureTime().format(WHEN_FMT),
-                currentFlight.getArrivalTime().format(WHEN_FMT)));
+                currentFlight.getArrivalTime().format(WHEN_FMT),
+                charterInfo));
         passengerMetaLabel.setText(currentPassenger == null
                 ? "Sign in to reserve a seat"
                 : currentPassenger.getName() + " (" + currentPassenger.getRole() + ")");

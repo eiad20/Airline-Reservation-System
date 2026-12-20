@@ -85,4 +85,18 @@ class ReservationSystemTest {
         assertThrows(PaymentFailedException.class,
                 () -> rs.getPaymentManager().pay(b, new CashPayment(eiad)));
     }
+
+    @Test
+    void cancelBooking_refundsCashPaymentToWallet_andFrequentFlyerEarnsMiles() throws Exception {
+        double before = sara.getWalletBalance();
+        Booking b = rs.bookAndPay(sara, "FL-1003", "16A", new CashPayment(sara));
+        double paidAmount = rs.getPaymentManager().findByBookingId(b.getBookingId()).getAmount();
+        rs.cancelBooking(b.getBookingId());
+        assertEquals(before + paidAmount, sara.getWalletBalance(), 0.01);
+
+        airline.users.FrequentFlyer omar = (airline.users.FrequentFlyer) rs.getUserManager().findById("PS-2002");
+        int milesBefore = omar.getMiles();
+        rs.bookAndPay(omar, "FL-1003", "16B", new CashPayment(omar));
+        assertTrue(omar.getMiles() > milesBefore);
+    }
 }

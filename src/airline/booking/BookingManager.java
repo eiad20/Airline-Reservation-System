@@ -210,6 +210,12 @@ public class BookingManager {
         if (oldSeat.getSeatNumber().equalsIgnoreCase(newSeat.getSeatNumber())) {
             return;
         }
+        if (!oldSeat.getSeatClass().equalsIgnoreCase(newSeat.getSeatClass())) {
+            throw new InvalidInputException(
+                    "Cannot change seat across cabin classes (" + oldSeat.getSeatClass()
+                            + " to " + newSeat.getSeatClass()
+                            + "). Please cancel and rebook to switch cabin classes.");
+        }
         seatMap.reserve(newSeat.getSeatNumber());
         seatMap.release(oldSeat.getSeatNumber());
         booking.setSeat(newSeat);
@@ -251,6 +257,36 @@ public class BookingManager {
      */
     public List<Booking> getAllBookings() {
         return new ArrayList<>(bookings.values());
+    }
+
+    /**
+     * Counts confirmed passengers currently booked on {@code flightId}.
+     */
+    public int getConfirmedPassengerCount(String flightId) {
+        if (flightId == null || flightId.isBlank()) {
+            return 0;
+        }
+        int count = 0;
+        String target = flightId.trim();
+        for (Booking b : bookings.values()) {
+            if (b.getStatus() == BookingStatus.CONFIRMED
+                    && b.getFlight() != null
+                    && b.getFlight().getFlightId().equalsIgnoreCase(target)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Returns {@code true} if {@code flight} is not a charter flight, or if its confirmed passenger
+     * count meets or exceeds {@link airline.flights.CharterFlight#getMinPassengers()}.
+     */
+    public boolean meetsCharterMinimum(Flight flight) {
+        if (!(flight instanceof airline.flights.CharterFlight charter)) {
+            return true;
+        }
+        return getConfirmedPassengerCount(flight.getFlightId()) >= charter.getMinPassengers();
     }
 
     /**
