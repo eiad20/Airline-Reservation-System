@@ -1,6 +1,7 @@
 # Build output
 out/
 out-test/
+dist/
 target/
 build/
 *.class
