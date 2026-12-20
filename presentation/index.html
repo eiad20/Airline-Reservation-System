@@ -154,17 +154,17 @@
                 A modular <strong>5-module Java &amp; JavaFX</strong> desktop reservation platform featuring clean OOP design, generic sorting, custom exception handling, an interactive aviation UI, and automatic CSV persistence.
             </p>
             <div class="flow-strip">
-                <div class="flow-step"><strong>1. Overview + UML</strong><span>3:00 · M5</span></div>
+                <div class="flow-step"><strong>1. Overview + UML</strong></div>
                 <span class="flow-arrow">→</span>
-                <div class="flow-step"><strong>2. OOP &amp; Extend</strong><span>3:00 · M4 + M3</span></div>
+                <div class="flow-step"><strong>2. OOP &amp; Extend</strong></div>
                 <span class="flow-arrow">→</span>
-                <div class="flow-step"><strong>3. Generic Sort</strong><span>1:00 · M1</span></div>
+                <div class="flow-step"><strong>3. Generic Sort</strong></div>
                 <span class="flow-arrow">→</span>
-                <div class="flow-step"><strong>4. Exceptions</strong><span>1:00 · M4</span></div>
+                <div class="flow-step"><strong>4. Exceptions</strong></div>
                 <span class="flow-arrow">→</span>
-                <div class="flow-step"><strong>5. GUI + Demo</strong><span>5:00 · M3 / M2</span></div>
+                <div class="flow-step"><strong>5. GUI + Demo</strong></div>
                 <span class="flow-arrow">→</span>
-                <div class="flow-step"><strong>6. Tests &amp; Q&amp;A</strong><span>2:00 · All</span></div>
+                <div class="flow-step"><strong>6. Tests &amp; Q&amp;A</strong></div>
             </div>
             <table>
                 <thead>
@@ -191,7 +191,7 @@
                     <h1>Clean Layered Architecture</h1>
                 </div>
                 <div class="slide-meta">
-                    <span class="badge">Speaker: M5</span>
+                    <span class="badge">Speaker: M1 (Omar Almaz)</span>
                     <span class="badge amber">Rubric: 1 Mark</span>
                 </div>
             </div>
@@ -220,7 +220,7 @@
                 <strong>Shared Safety Guarantees:</strong> Collision-free IDs across restarts · Shared seat object references · Automatic rollback on failed payments · No deleting active or booked flights.
             </div>
             <div class="speaker-note">
-                🎙️ <strong>Speaker (M5 · 0:40–1:40):</strong> Walk through the 4 layers concisely: UI panels talk only through ReservationSystem, which coordinates the 4 domain managers and saves automatically through FileStorage.
+                🎙️ <strong>Speaker (M1 · Omar Almaz · 0:40–1:40):</strong> Walk through the 4 layers concisely: UI panels talk only through ReservationSystem, which coordinates the 4 domain managers and saves automatically through FileStorage.
             </div>
         </section>
 
@@ -319,42 +319,42 @@
             <div class="slide-header">
                 <div>
                     <div class="slide-tag">Section 2 · OOP Concepts — Part 2 (1:30 of 3:00)</div>
-                    <h1>Polymorphism &amp; Zero-Friction Extensibility</h1>
+                    <h1>Polymorphism in Action &amp; Extensibility</h1>
                 </div>
                 <div class="slide-meta">
-                    <span class="badge amber">Speaker: M3 (Zeiad)</span>
+                    <span class="badge amber">Speaker: M3 (Zeiad Tarek)</span>
                     <span class="badge amber">Part of 5 Marks</span>
                 </div>
             </div>
-            <div class="grid-3">
+            <div class="grid-2">
                 <div class="panel-card amber-top">
-                    <h3>Seat Classes (M3)</h3>
-                    <p>Economy (1.0x), Business (2.0x), and First Class (3.5x) each define their own fare multiplier and cabin perks.</p>
+                    <h3>Runtime Polymorphism (<code>SeatMap.java</code>)</h3>
+                    <pre><code><span class="ty">Seat</span> seat;
+<span class="kw">if</span> (row &lt;= firstRows) {
+    seat = <span class="kw">new</span> <span class="ty">FirstClassSeat</span>(seatNumber);
+} <span class="kw">else if</span> (row &lt;= firstRows + businessRows) {
+    seat = <span class="kw">new</span> <span class="ty">BusinessSeat</span>(seatNumber);
+} <span class="kw">else</span> {
+    seat = <span class="kw">new</span> <span class="ty">EconomySeat</span>(seatNumber);
+}
+seats.<span class="fn">add</span>(seat); <span class="cm">// List&lt;Seat&gt; holds all subclasses polymorphically</span></code></pre>
                 </div>
                 <div class="panel-card blue-top">
-                    <h3>Flight Types (M1)</h3>
-                    <p>Domestic, International (+taxes), and Charter (fixed price) compute their own fares polymorphically.</p>
-                </div>
-                <div class="panel-card purple-top">
-                    <h3>Payment Methods (M4)</h3>
-                    <p>Credit Card, Wallet, and Cash all implement one shared payment contract for charging and refunding.</p>
+                    <h3>Zero <code>if/else</code> or <code>instanceof</code> Across Booking</h3>
+                    <ul>
+                        <li><strong>Unified Storage:</strong> <code>SeatMap</code> stores all cabin classes together in a single <code>List&lt;Seat&gt;</code> and <code>Map</code>.</li>
+                        <li><strong>Superclass Reference:</strong> <code>Booking</code> holds a reference of type <code>Seat</code>, not a concrete subclass.</li>
+                        <li><strong>Dynamic Dispatch:</strong> <code>Seat.toString()</code>, <code>Booking.toString()</code>, and <code>BookingManager.changeSeat()</code> call <code>getSeatClass()</code>, <code>getExtraServices()</code>, and <code>getPriceMultiplier()</code> — Java dispatches to <code>EconomySeat</code>, <code>BusinessSeat</code>, or <code>FirstClassSeat</code> at runtime.</li>
+                    </ul>
                 </div>
             </div>
-            <pre><code><span class="cm">// Polymorphism across 3 modules in a single line:</span>
-<span class="kw">double</span> total = flight.<span class="fn">calculatePrice</span>() * seat.<span class="fn">getPriceMultiplier</span>() * (1.0 - <span class="fn">getDiscountRate</span>(passenger)) + serviceFee;</code></pre>
-            <table>
-                <thead>
-                    <tr><th>Want to Add...</th><th>All You Do</th><th>Managers Changed</th></tr>
-                </thead>
-                <tbody>
-                    <tr><td><strong>New Passenger Tier</strong> (e.g. Student 15%)</td><td>Add 1 subclass implementing <code>Discountable</code></td><td><strong style="color:var(--accent-green)">0 changes</strong></td></tr>
-                    <tr><td><strong>New Payment Method</strong> (e.g. Apple Pay)</td><td>Add 1 subclass extending <code>Payment</code></td><td><strong style="color:var(--accent-green)">0 changes</strong></td></tr>
-                    <tr><td><strong>New Seat Class</strong> (e.g. Premium Economy)</td><td>Add 1 subclass extending <code>Seat</code></td><td><strong style="color:var(--accent-green)">0 changes</strong></td></tr>
-                    <tr><td><strong>New Flight Type</strong> (e.g. Cargo Flight)</td><td>Add 1 subclass extending <code>Flight</code></td><td><strong style="color:var(--accent-green)">0 changes</strong></td></tr>
-                </tbody>
-            </table>
+            <div class="callout green">
+                <strong>Extensibility (e.g., <code>PremiumEconomySeat</code>):</strong> Create 1 new class extending <code>Seat</code> with its multiplier and extra services, and update the row rule in <code>SeatMap</code>'s constructor — <code>Booking</code>, <code>Ticket</code>, <code>BookingManager</code>, and <code>SeatMap</code>'s lookup, reserve, and release logic need <strong>zero changes</strong>.
+            </div>
             <div class="speaker-note">
-                🎙️ <strong>Speaker (M3 · 1:30):</strong> Point out that one pricing line dispatches polymorphically across Flight, Seat, and Passenger simultaneously, and highlight the Open-Closed Principle table — adding any new type requires just 1 subclass and zero edits to existing managers!
+                🎙️ <strong>Speaker (M3 · Zeiad Tarek · 1:25–3:00):</strong><br>
+                <strong>Polymorphism:</strong> "Because Seat is our superclass, we apply runtime polymorphism throughout the booking workflow without writing if/else or instanceof checks: SeatMap stores all cabin classes together in a single List and Map; Booking stores a reference of type Seat, not a specific subclass; whenever Seat.toString(), Booking.toString(), or BookingManager.changeSeat() calls seat.getSeatClass(), seat.getExtraServices(), or seat.getPriceMultiplier(), Java dynamically dispatches to the concrete subclass (EconomySeat, BusinessSeat, or FirstClassSeat) at runtime."<br>
+                <strong>Extensibility:</strong> "To show how easily this extends: if we add a new cabin class like PremiumEconomySeat, we only create one new class extending Seat with its multiplier and extra services, and update the row rule in SeatMap's constructor. Booking, Ticket, BookingManager, and SeatMap's lookup, reserve, and release logic need zero changes."
             </div>
         </section>
 
@@ -408,7 +408,7 @@
                     <h1>Custom Exception Hierarchy &amp; Safe Recovery</h1>
                 </div>
                 <div class="slide-meta">
-                    <span class="badge purple">Speaker: M4 (Amr Kassab)</span>
+                    <span class="badge green">Speaker: M2 (Eiad Salama)</span>
                     <span class="badge red">Rubric: 1 Mark</span>
                 </div>
             </div>
@@ -448,7 +448,7 @@
                 <strong>Clean Translation:</strong> Card validation errors are caught during payment, mark the attempt failed, and wrap cleanly into a checked payment exception.
             </div>
             <div class="speaker-note">
-                🎙️ <strong>Speaker (M4 · Amr Kassab · 1:00):</strong> First explain why domain failures are checked (so callers must handle them, and InsufficientFunds extends PaymentFailed to fit the Payable interface) while input mistakes are unchecked. Then walk through both try/catch examples: atomic checkout rollback prevents stuck seats/lost money, and UiErrors keeps all JavaFX Alerts in one clean place!
+                🎙️ <strong>Speaker (M2 · Eiad Salama · 1:00):</strong> First explain why domain failures are checked (so callers must handle them, and InsufficientFunds extends PaymentFailed to fit the Payable interface) while input mistakes are unchecked. Then walk through both try/catch examples: atomic checkout rollback prevents stuck seats/lost money, and UiErrors keeps all JavaFX Alerts in one clean place!
             </div>
         </section>
 
@@ -460,7 +460,7 @@
                     <h1>User Workflow &amp; Clean GUI Separation</h1>
                 </div>
                 <div class="slide-meta">
-                    <span class="badge">Speaker: M3 / M5</span>
+                    <span class="badge">Speaker: M5 (Mohamed Yehia)</span>
                     <span class="badge green">Rubric: 2 Marks</span>
                 </div>
             </div>
@@ -496,7 +496,7 @@
                 </div>
             </div>
             <div class="speaker-note">
-                🎙️ <strong>Speaker (M3/M5 · 2:00):</strong> Trace the 6-step passenger journey left to right, mention the separate Admin Dashboard for admin logins, and emphasize that UI panels stay thin and decoupled from business logic and file I/O.
+                🎙️ <strong>Speaker (M5 · Mohamed Yehia · 2:00):</strong> Trace the 6-step passenger journey left to right, mention the separate Admin Dashboard for admin logins, and emphasize that UI panels stay thin and decoupled from business logic and file I/O.
             </div>
         </section>
 
@@ -508,7 +508,7 @@
                     <h1>Live Application Demo</h1>
                 </div>
                 <div class="slide-meta">
-                    <span class="badge green">Driver: M2 (Single Laptop)</span>
+                    <span class="badge green">Driver: M2 (Eiad Salama · Single Laptop)</span>
                     <span class="badge amber">Rubric: 1 Mark</span>
                 </div>
             </div>
@@ -549,7 +549,7 @@
                 <strong>All 5 Demo Requirements Covered:</strong> Core Features · GUI Workflow · Polymorphism · Generic Sorting · Live Exception Handling
             </div>
             <div class="speaker-note">
-                🎙️ <strong>Driver (M2 · 3:00):</strong> Switch directly to the pre-launched app waiting on the Login screen. Follow Steps 1–4 cleanly on a single laptop with zero seat-swapping delay!
+                🎙️ <strong>Driver (M2 · Eiad Salama · 3:00):</strong> Switch directly to the pre-launched app waiting on the Login screen. Follow Steps 1–4 cleanly on a single laptop with zero seat-swapping delay!
             </div>
         </section>
 
@@ -631,17 +631,6 @@ compile done.
                     <tr><td><strong>Mohamed Yehia</strong></td><td><span class="badge">M5</span></td><td>System facade &amp; atomic rollbacks, app shell &amp; screen navigation, error boundary, admin dashboard &amp; ID generator</td></tr>
                 </tbody>
             </table>
-
-            <details class="qa-drawer">
-                <summary>⚡ Quick Q&amp;A Backup Reference (Click if examiner asks about design choices)</summary>
-                <div class="qa-body">
-                    <ul>
-                        <li><strong>Adding new tiers, seats, flights, or payments:</strong> Add 1 new subclass implementing the existing base/interface — zero changes to managers.</li>
-                        <li><strong>Why enforce deletion guards in the Facade?</strong> Keeps referential integrity enforced at the business layer so no caller can break CSV foreign keys.</li>
-                        <li><strong>How do we prevent CSV corruption?</strong> RFC-4180 quoting/state-machine parsing, early ID observation, automatic timestamped backups, and lenient row skipping on startup.</li>
-                    </ul>
-                </div>
-            </details>
 
             <div class="speaker-note">
                 🎙️ <strong>Speaker (All 5 Members · 2:00):</strong> Each member gives a crisp 15-second summary of what they built, then invite questions! Press U anytime to zoom into the interactive UML diagram during Q&amp;A.
