@@ -267,12 +267,12 @@
             </div>
         </section>
 
-        <!-- SLIDE 4: OOP PART 1 (M4 - PAYMENT PACKAGE) -->
-        <section class="slide" data-title="OOP Part 1: Encapsulation, Inheritance &amp; Interfaces">
+        <!-- SLIDE 4: OOP PART 1A — ENCAPSULATION (M4 - PAYMENT PACKAGE) -->
+        <section class="slide" data-title="OOP 1A: Encapsulation (Payment)">
             <div class="slide-header">
                 <div>
-                    <div class="slide-tag">Section 2 · OOP Concepts — Part 1 (1:30 of 3:00)</div>
-                    <h1>Encapsulation, Inheritance &amp; Interfaces (Payment Package)</h1>
+                    <div class="slide-tag">Section 2 · OOP Concepts — Part 1A (0:00 – 0:35)</div>
+                    <h1>Encapsulation in the Payment Package</h1>
                 </div>
                 <div class="slide-meta">
                     <span class="badge purple">Speaker: M4 (Amr Kassab)</span>
@@ -281,36 +281,75 @@
             </div>
             <div class="grid-2">
                 <div class="panel-card blue-top">
-                    <h3>1. Encapsulation in <code>Payment</code></h3>
-                    <p style="margin-bottom:0.55rem;">Payment fields are private, status updates are <code>protected</code> so callers cannot forge a paid state, and card numbers are always masked.</p>
+                    <h3>4 Encapsulation Safeguards</h3>
+                    <ol>
+                        <li><strong>Private Sensitive Fields:</strong> <code>paymentId</code>, <code>amount</code>, and <code>status</code> are strictly <code>private</code> inside <code>Payment</code>.</li>
+                        <li><strong>Protected Status Control:</strong> <code>setStatus()</code> is <code>protected</code> — never <code>public</code> — so outside code can never forge a <code>COMPLETED</code> payment.</li>
+                        <li><strong>Shared Guard Methods:</strong> Every subclass runs through <code>protected</code> guards that reject invalid amounts, round money to 2 decimals, and block double-charging.</li>
+                        <li><strong>Masked Card Numbers:</strong> <code>CreditCardPayment</code> masks numbers down to the last 4 digits (<code>****-****-****-4242</code>) so full details never leak.</li>
+                    </ol>
+                </div>
+                <div class="panel-card purple-top">
+                    <h3>Inside <code>Payment</code> &amp; <code>CreditCardPayment</code></h3>
                     <pre><code><span class="kw">public abstract class</span> <span class="ty">Payment</span> <span class="kw">implements</span> <span class="ty">Payable</span> {
     <span class="kw">private final</span> <span class="ty">String</span> paymentId;
+    <span class="kw">private double</span> amount;
     <span class="kw">private</span> <span class="ty">PaymentStatus</span> status;
 
     <span class="kw">protected void</span> <span class="fn">setStatus</span>(<span class="ty">PaymentStatus</span> s) { ... }
     <span class="kw">protected double</span> <span class="fn">prepareChargeAmount</span>(<span class="kw">double</span> amt) { ... }
-    <span class="kw">public abstract</span> <span class="ty">String</span> <span class="fn">getPaymentType</span>();
+}
+
+<span class="cm">// CreditCardPayment — hides full digits on receipts/logs</span>
+<span class="kw">public</span> <span class="ty">String</span> <span class="fn">getMaskedCardNumber</span>() {
+    <span class="kw">return</span> <span class="st">"****-****-****-"</span> + lastFourDigits;
 }</code></pre>
                 </div>
-                <div class="panel-card purple-top">
-                    <h3>2. Interface + Inheritance Hierarchy</h3>
+            </div>
+            <div class="speaker-note">
+                🎙️ <strong>Speaker (M4 · 0:00–0:35):</strong> Walk down points 1 → 2 → 3 → 4: private fields, protected setStatus prevents forged completions, shared protected guards validate/round/prevent double-charge, and CreditCardPayment masks card digits.
+            </div>
+        </section>
+
+        <!-- SLIDE 5: OOP PART 1B — INTERFACE & INHERITANCE (M4 - PAYMENT PACKAGE) -->
+        <section class="slide" data-title="OOP 1B: Interface &amp; Inheritance (Payment)">
+            <div class="slide-header">
+                <div>
+                    <div class="slide-tag">Section 2 · OOP Concepts — Part 1B (0:35 – 1:30)</div>
+                    <h1>Interface &amp; Inheritance Hierarchy (<code>Payable</code> → <code>Payment</code>)</h1>
+                </div>
+                <div class="slide-meta">
+                    <span class="badge purple">Speaker: M4 (Amr Kassab)</span>
+                    <span class="badge amber">Part of 5 Marks</span>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="panel-card blue-top">
+                    <h3>1. Behavioral Interface (<code>Payable</code>)</h3>
+                    <p style="margin-bottom:0.45rem;">Defines the strict contract every payment method must fulfill:</p>
                     <pre><code><span class="kw">public interface</span> <span class="ty">Payable</span> {
     <span class="kw">boolean</span> <span class="fn">processPayment</span>(<span class="kw">double</span> amount)
             <span class="kw">throws</span> <span class="ty">PaymentFailedException</span>;
     <span class="kw">void</span> <span class="fn">refund</span>(<span class="kw">double</span> amount)
             <span class="kw">throws</span> <span class="ty">PaymentFailedException</span>;
 }</code></pre>
-                    <ul style="margin-top:0.55rem;">
-                        <li><strong>Inheritance:</strong> <code>Payment</code> extends into <strong>Credit Card</strong> (Luhn + expiry check), <strong>Wallet</strong> (uses passenger balance directly), and <strong>Cash</strong>.</li>
-                        <li><strong>Polymorphism:</strong> <code>PaymentManager</code> calls <code>method.processPayment(amount)</code> with zero <code>if/else</code> on payment types.</li>
-                    </ul>
+                    <h3 style="margin-top:0.85rem;">2. Abstract Base Class (<code>Payment</code>)</h3>
+                    <p>Implements <code>Payable</code> and centralizes <strong>ID generation</strong>, <strong>2-decimal rounding</strong>, and <strong>safety guards</strong> once for all subclasses.</p>
+                </div>
+                <div class="panel-card purple-top">
+                    <h3>3. Three Concrete Subclasses</h3>
+                    <ol>
+                        <li><strong>Credit Card (<code>CreditCardPayment</code>):</strong> Delegates Luhn checksum and expiry validation directly to our validator.</li>
+                        <li><strong>Wallet (<code>WalletPayment</code>):</strong> Stays stateless — withdraws and deposits directly on the passenger's wallet balance (single source of truth).</li>
+                        <li><strong>Cash (<code>CashPayment</code>):</strong> Settles immediately while inheriting all charge and refund safety guards.</li>
+                    </ol>
                 </div>
             </div>
             <div class="callout green">
-                <strong>Why this hierarchy?</strong> Shared IDs, 2-decimal rounding, and double-charge guards live once in abstract <code>Payment</code> — adding a new method like Apple Pay takes <strong>1 subclass and 0 edits</strong> to the manager.
+                <strong>4. Why This Hierarchy?</strong> Shared financial rules live in <strong>one single place</strong> with zero duplication — and adding a new method like <strong>Apple Pay</strong> later only takes adding <strong>1 new subclass</strong>.
             </div>
             <div class="speaker-note">
-                🎙️ <strong>Speaker (M4 · Amr Kassab · 1:30):</strong> 1) Encapsulation: private fields, protected setStatus, shared charge/refund guards, masked card digits. 2) Interface + Abstract Class: Payable defines the contract, Payment shares common logic, and CreditCard/Wallet/Cash override behavior polymorphically. 3) Why chosen: zero duplicate guards, zero if/else in PaymentManager, easy to add new methods like Apple Pay!
+                🎙️ <strong>Speaker (M4 · 0:35–1:30):</strong> Walk 1 (Payable interface) → 2 (abstract Payment shared logic) → 3 (Credit Card, Wallet, Cash) → 4 (Why chosen: 1 place for safety rules + adding Apple Pay = 1 new subclass). Hand off to Zeiad for Polymorphism &amp; Extensibility!
             </div>
         </section>
 
@@ -647,7 +686,7 @@ compile done.
         <div class="slide-dots" id="slide-dots"></div>
         <div class="footer-right">
             <button id="timer-pill" class="timer-pill" onclick="toggleTimer()" ondblclick="resetTimer()" title="Click to start/pause 15-min timer · Double-click to reset">⏱ 00:00 / 15:00</button>
-            <div class="slide-counter" id="slide-counter">Slide 1 of 11</div>
+            <div class="slide-counter" id="slide-counter">Slide 1 of 12</div>
         </div>
     </footer>
 
