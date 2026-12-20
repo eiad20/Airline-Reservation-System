@@ -9,10 +9,10 @@ class AdminTest {
     @Test
     void constructorAndRole_setAdminProperties() {
         String hash = Person.hashPassword("adminSecret");
-        Admin admin = new Admin("AD-001", "Ziad Admin", "admin@airline.com", "+201000000000", hash);
+        Admin admin = new Admin("AD-001", "Eiad Admin", "admin@airline.com", "+201000000000", hash);
 
         assertEquals("AD-001", admin.getId());
-        assertEquals("Ziad Admin", admin.getName());
+        assertEquals("Eiad Admin", admin.getName());
         assertEquals("admin@airline.com", admin.getEmail());
         assertEquals("+201000000000", admin.getPhone());
         assertEquals(hash, admin.getPasswordHash());

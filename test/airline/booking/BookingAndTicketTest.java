@@ -27,7 +27,7 @@ class BookingAndTicketTest {
 
     private static Passenger samplePassenger() {
         return new RegularPassenger(
-                "PS-2001", "Ziad Ahmed", "ziad@airline.com", "+201012345678",
+                "PS-2001", "Eiad Ahmed", "eiad@airline.com", "+201012345678",
                 Person.hashPassword("pass123"), "EG123456", "Egyptian", 500.0);
     }
 

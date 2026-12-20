@@ -9,7 +9,7 @@ class ValidatorTest {
 
     @Test
     void validateNonBlank_acceptsNonBlankAndRejectsNullOrBlank() {
-        assertDoesNotThrow(() -> Validator.validateNonBlank("Ziad", "Name"));
+        assertDoesNotThrow(() -> Validator.validateNonBlank("Eiad", "Name"));
         assertThrows(InvalidInputException.class, () -> Validator.validateNonBlank(null, "Name"));
         assertThrows(InvalidInputException.class, () -> Validator.validateNonBlank("   ", "Name"));
     }

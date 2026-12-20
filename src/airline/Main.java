@@ -8,6 +8,7 @@ import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 
 // app entry point that loads saved csv files or seeds initial data and saves changes automatically
 public class Main extends Application {
@@ -43,6 +44,7 @@ public class Main extends Application {
             }
         }
         frame = new MainFrame(rs, storage);
+        frame.attachWindowControls(stage);
         Scene scene = new Scene(frame, 1280, 820);
         var css = Main.class.getResource("/airline/ui/resources/style.css");
         if (css != null) scene.getStylesheets().add(css.toExternalForm());
@@ -50,6 +52,7 @@ public class Main extends Application {
         if (iconStream != null) {
             stage.getIcons().add(new Image(iconStream));
         }
+        stage.initStyle(StageStyle.UNDECORATED);
         stage.setTitle("Airline Reservation System");
         stage.setScene(scene);
         stage.show();

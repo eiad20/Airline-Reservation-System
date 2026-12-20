@@ -45,6 +45,7 @@ import javafx.scene.text.FontWeight;
 public class RadarView extends StackPane {
 
     private static final String MAP_RESOURCE = "/airline/preview/resources/worldmap.png";
+    private static final String LIGHT_MAP_RESOURCE = "/airline/preview/resources/worldmap_light.png";
     private static final double FRAME_MILLIS = 1000.0 / 60.0;
     private static final double INACTIVE_OPACITY = 0.35;
     private static final double ACTIVE_OPACITY = 1.0;
@@ -97,6 +98,14 @@ public class RadarView extends StackPane {
     private final Timeline timeline;
     private final EventHandler<KeyEvent> escHandler;
 
+    private ImageView mapImageView;
+    private Image darkMapImage;
+    private Image lightMapImage;
+    private VBox hudCard;
+    private HBox filterBar;
+    private boolean lightMode = false;
+    private String themeAccent = "#FACC15";
+    private String themeAccentText = "#0B1626";
     private Canvas fallbackCanvas;
     private boolean usingFallbackMap;
     private Flight selectedFlight;
@@ -111,6 +120,8 @@ public class RadarView extends StackPane {
     private double panOriginTx;
     private double panOriginTy;
     private boolean dragMoved;
+    private double lastMapW = -1.0;
+    private double lastMapH = -1.0;
 
     private static final class TrackedFlight {
         final Flight flight;
@@ -137,6 +148,11 @@ public class RadarView extends StackPane {
 
         setStyle("-fx-background-color: #08111E;");
         setAlignment(Pos.CENTER);
+        setMinSize(0.0, 0.0);
+        mapViewport.setMinSize(0.0, 0.0);
+        mapContent.setMinSize(0.0, 0.0);
+        mapLayer.setMinSize(0.0, 0.0);
+        markerLayer.setMinSize(0.0, 0.0);
 
         initMapLayer();
 
@@ -161,11 +177,11 @@ public class RadarView extends StackPane {
         installZoomAndPan();
         installAirportHover();
 
-        VBox hudCard = buildStatusHud();
+        hudCard = buildStatusHud();
         StackPane.setAlignment(hudCard, Pos.BOTTOM_LEFT);
         StackPane.setMargin(hudCard, new Insets(HUD_MARGIN));
 
-        HBox filterBar = buildFilterBar();
+        filterBar = buildFilterBar();
         StackPane.setAlignment(filterBar, Pos.TOP_LEFT);
         StackPane.setMargin(filterBar, new Insets(HUD_MARGIN));
 
@@ -518,10 +534,63 @@ public class RadarView extends StackPane {
     }
 
     private void updateFilterPillStyles() {
+        String active = "-fx-background-color: " + themeAccent + "; -fx-text-fill: " + themeAccentText
+                + "; -fx-font-size: 10.5px; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 3 8 3 8;";
+        String idle = lightMode
+                ? "-fx-background-color: rgba(226, 232, 240, 0.90); -fx-text-fill: #1E293B; "
+                        + "-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 3 8 3 8;"
+                : FILTER_PILL_IDLE;
         for (Map.Entry<String, Label> entry : filterPills.entrySet()) {
-            entry.getValue().setStyle(
-                    entry.getKey().equals(activeFilterMode) ? FILTER_PILL_ACTIVE : FILTER_PILL_IDLE);
+            entry.getValue().setStyle(entry.getKey().equals(activeFilterMode) ? active : idle);
         }
+    }
+
+    /**
+     * Switches the radar world map, HUD overlays, routes, and airport labels between light and dark themes.
+     */
+    public void applyTheme(boolean light, String bgHex, String accentHex, String accentTextHex) {
+        this.lightMode = light;
+        this.themeAccent = accentHex != null ? accentHex : (light ? "#16587B" : "#FACC15");
+        this.themeAccentText = accentTextHex != null ? accentTextHex : (light ? "#FFFFFF" : "#0B1626");
+
+        setStyle("-fx-background-color: " + (light ? "#CBE0F0" : (bgHex != null ? bgHex : "#08111E")) + ";");
+
+        if (mapImageView != null) {
+            Image target = (light && lightMapImage != null) ? lightMapImage : darkMapImage;
+            if (target != null) {
+                mapImageView.setImage(target);
+            }
+        }
+
+        String hudBg = light
+                ? "-fx-background-color: rgba(255, 255, 255, 0.90); -fx-background-radius: 10; "
+                        + "-fx-border-color: rgba(132, 179, 206, 0.70); -fx-border-radius: 10; "
+                        + "-fx-border-width: 1; -fx-padding: 8 12 8 12;"
+                : HUD_STYLE;
+        if (hudCard != null) hudCard.setStyle(hudBg);
+        if (filterBar != null) filterBar.setStyle(hudBg);
+
+        hudCountLabel.setStyle(light
+                ? "-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #103D56;"
+                : HUD_COUNT_STYLE);
+        searchField.setStyle(light
+                ? "-fx-background-color: #F8FAFC; -fx-text-fill: #0F172A; -fx-prompt-text-fill: #64748B; "
+                        + "-fx-border-color: #CBD5E1; -fx-border-radius: 6; -fx-background-radius: 6; "
+                        + "-fx-padding: 4 8 4 8; -fx-font-size: 11px;"
+                : "-fx-background-color: rgba(15, 23, 42, 0.90); -fx-text-fill: #F8FAFC; "
+                        + "-fx-prompt-text-fill: #94A3B8; -fx-border-color: rgba(148, 163, 184, 0.35); "
+                        + "-fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 4 8 4 8; -fx-font-size: 11px;");
+        airportTooltip.setStyle(light
+                ? "-fx-background-color: rgba(255, 255, 255, 0.96); -fx-text-fill: #103D56; "
+                        + "-fx-font-size: 11px; -fx-font-weight: bold; -fx-background-radius: 6; "
+                        + "-fx-border-color: " + themeAccent + "; -fx-border-radius: 6; -fx-border-width: 1.2; "
+                        + "-fx-padding: 4 8 4 8;"
+                : "-fx-background-color: rgba(11, 22, 38, 0.94); -fx-text-fill: #F8FAFC; "
+                        + "-fx-font-size: 11px; -fx-font-weight: bold; -fx-background-radius: 6; "
+                        + "-fx-border-color: #D4AF37; -fx-border-radius: 6; -fx-border-width: 1; "
+                        + "-fx-padding: 4 8 4 8;");
+        updateFilterPillStyles();
+        tick();
     }
 
     private boolean matchesFilter(TrackedFlight tf) {
@@ -555,22 +624,16 @@ public class RadarView extends StackPane {
     }
 
     private void initMapLayer() {
-        URL resource = getClass().getResource(MAP_RESOURCE);
-        Image loadedImage = null;
-        if (resource != null) {
-            Image candidate = new Image(resource.toExternalForm(), false);
-            if (!candidate.isError() && candidate.getWidth() > 0 && candidate.getHeight() > 0) {
-                loadedImage = candidate;
-            }
-        }
+        darkMapImage = loadMapImage(MAP_RESOURCE);
+        lightMapImage = loadMapImage(LIGHT_MAP_RESOURCE);
 
-        if (loadedImage != null) {
-            ImageView imageView = new ImageView(loadedImage);
-            imageView.setPreserveRatio(false);
-            imageView.setSmooth(true);
-            imageView.fitWidthProperty().bind(mapLayer.widthProperty());
-            imageView.fitHeightProperty().bind(mapLayer.heightProperty());
-            mapLayer.getChildren().add(imageView);
+        if (darkMapImage != null) {
+            mapImageView = new ImageView(darkMapImage);
+            mapImageView.setPreserveRatio(false);
+            mapImageView.setSmooth(true);
+            mapImageView.fitWidthProperty().bind(mapLayer.widthProperty());
+            mapImageView.fitHeightProperty().bind(mapLayer.heightProperty());
+            mapLayer.getChildren().add(mapImageView);
             usingFallbackMap = false;
         } else {
             System.out.println("Radar: map image not found at " + MAP_RESOURCE + "; using graticule fallback.");
@@ -582,34 +645,46 @@ public class RadarView extends StackPane {
         }
     }
 
+    private Image loadMapImage(String path) {
+        URL resource = getClass().getResource(path);
+        if (resource == null) {
+            return null;
+        }
+        Image candidate = new Image(resource.toExternalForm(), false);
+        return (!candidate.isError() && candidate.getWidth() > 0 && candidate.getHeight() > 0)
+                ? candidate
+                : null;
+    }
+
     private void updateMapBounds() {
-        double availW = getWidth();
-        double availH = getHeight();
+        double availW = Math.floor(getWidth());
+        double availH = Math.floor(getHeight());
         if (availW <= 0 || availH <= 0) {
             return;
         }
 
-        double mapW = Math.min(availW, availH * 2.0);
-        double mapH = mapW / 2.0;
+        double mapW = Math.floor(Math.min(availW, availH * 2.0));
+        double mapH = Math.floor(mapW / 2.0);
+        if (Math.abs(mapW - lastMapW) < 1.0 && Math.abs(mapH - lastMapH) < 1.0) {
+            return;
+        }
+        lastMapW = mapW;
+        lastMapH = mapH;
 
-        mapViewport.setMinSize(mapW, mapH);
         mapViewport.setPrefSize(mapW, mapH);
         mapViewport.setMaxSize(mapW, mapH);
         viewportClip.setWidth(mapW);
         viewportClip.setHeight(mapH);
 
-        mapContent.setMinSize(mapW, mapH);
         mapContent.setPrefSize(mapW, mapH);
         mapContent.setMaxSize(mapW, mapH);
 
-        mapLayer.setMinSize(mapW, mapH);
         mapLayer.setPrefSize(mapW, mapH);
         mapLayer.setMaxSize(mapW, mapH);
 
         routeCanvas.setWidth(mapW);
         routeCanvas.setHeight(mapH);
 
-        markerLayer.setMinSize(mapW, mapH);
         markerLayer.setPrefSize(mapW, mapH);
         markerLayer.setMaxSize(mapW, mapH);
 
@@ -732,10 +807,12 @@ public class RadarView extends StackPane {
                 continue;
             }
             boolean isFocused = hasFocus && tf.flight.equals(focus);
-            Color base = tf.marker.getAccentColor();
+            Color base = lightMode
+                    ? tf.marker.getAccentColor().deriveColor(0, 1.15, 0.68, 1.0)
+                    : tf.marker.getAccentColor();
 
-            double flownAlpha = isFocused ? 0.92 : (tf.inFlight ? (hasFocus ? 0.25 : 0.55) : 0.16);
-            double remainAlpha = isFocused ? 0.65 : (tf.inFlight ? (hasFocus ? 0.16 : 0.34) : 0.14);
+            double flownAlpha = isFocused ? 0.95 : (tf.inFlight ? (hasFocus ? 0.30 : (lightMode ? 0.72 : 0.55)) : 0.22);
+            double remainAlpha = isFocused ? 0.72 : (tf.inFlight ? (hasFocus ? 0.20 : (lightMode ? 0.45 : 0.34)) : 0.18);
             double flownWidth = isFocused ? 2.2 : 1.25;
             double remainWidth = isFocused ? 1.7 : 1.0;
 
@@ -783,9 +860,12 @@ public class RadarView extends StackPane {
             }
 
             double r = highlightPin ? 3.5 : 2.3;
-            gc.setFill(highlightPin ? AIRPORT_PIN_ACTIVE : AIRPORT_PIN_IDLE);
+            Color pinActive = lightMode ? Color.web("#16587B") : AIRPORT_PIN_ACTIVE;
+            Color pinIdle = lightMode ? Color.rgb(22, 88, 123, 0.72) : AIRPORT_PIN_IDLE;
+            Color labelCol = lightMode ? Color.rgb(16, 61, 86, 0.88) : AIRPORT_LABEL_COLOR;
+            gc.setFill(highlightPin ? pinActive : pinIdle);
             gc.fillOval(ax - r, ay - r, r * 2.0, r * 2.0);
-            gc.setFill(highlightPin ? AIRPORT_PIN_ACTIVE : AIRPORT_LABEL_COLOR);
+            gc.setFill(highlightPin ? pinActive : labelCol);
             gc.fillText(airport.getCode(), ax + 5.0, ay + 3.0);
         }
     }

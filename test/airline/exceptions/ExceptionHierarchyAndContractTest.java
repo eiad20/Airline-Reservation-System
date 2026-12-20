@@ -163,7 +163,7 @@ class ExceptionHierarchyAndContractTest {
     void module4_paymentExceptionChain_andUnifiedCatch_followContract() {
         PaymentManager paymentManager = new PaymentManager();
         Passenger passenger = new RegularPassenger(
-                "PS-2099", "Ziad", "ziad@airline.com", "+201012345678",
+                "PS-2099", "Eiad", "eiad@airline.com", "+201012345678",
                 Person.hashPassword("secret123"), "EG654321", "Egyptian", 50.0);
         Flight flight = new DomesticFlight(
                 "FL-1099", "CAI", "SSH",

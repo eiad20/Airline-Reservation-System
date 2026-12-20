@@ -17,24 +17,24 @@ class ReservationSystemTest {
 
     private ReservationSystem rs;
     private Passenger sara;   // wallet 250
-    private Passenger ziad;   // wallet 1250.50, VIP
+    private Passenger eiad;   // wallet 1250.50, VIP
 
     @BeforeEach
     void setUp() throws Exception {
         rs = new ReservationSystem();
         new DataSeeder().seed(rs);
         sara = rs.getUserManager().findById("PS-2001");
-        ziad = rs.getUserManager().findById("PS-2003");
+        eiad = rs.getUserManager().findById("PS-2003");
     }
 
     @Test
     void bookAndPay_confirmsBookingAndReservesSeat() throws Exception {
-        Booking b = rs.bookAndPay(ziad, "FL-1003", "10A", new WalletPayment(ziad));
+        Booking b = rs.bookAndPay(eiad, "FL-1003", "10A", new WalletPayment(eiad));
         assertEquals(BookingStatus.CONFIRMED, b.getStatus());
         assertFalse(rs.getBookingManager().getSeatMap("FL-1003").getSeat("10A").isAvailable());
-        assertTrue(ziad.getWalletBalance() < 1250.50);
+        assertTrue(eiad.getWalletBalance() < 1250.50);
         assertNotNull(rs.getBookingManager().getTicket(b.getBookingId()));
-        assertTrue(ziad.getBookingIds().contains(b.getBookingId()));
+        assertTrue(eiad.getBookingIds().contains(b.getBookingId()));
     }
 
     @Test
@@ -49,16 +49,16 @@ class ReservationSystemTest {
 
     @Test
     void cancelBooking_refundsConfirmedWalletPayment() throws Exception {
-        Booking b = rs.bookAndPay(ziad, "FL-1003", "10B", new WalletPayment(ziad));
+        Booking b = rs.bookAndPay(eiad, "FL-1003", "10B", new WalletPayment(eiad));
         rs.cancelBooking(b.getBookingId());
-        assertEquals(1250.50, ziad.getWalletBalance(), 0.011);
+        assertEquals(1250.50, eiad.getWalletBalance(), 0.011);
         assertEquals(BookingStatus.CANCELLED, b.getStatus());
         assertTrue(rs.getBookingManager().getSeatMap("FL-1003").getSeat("10B").isAvailable());
     }
 
     @Test
     void cancelBooking_twiceIsRejected() throws Exception {
-        Booking b = rs.bookAndPay(ziad, "FL-1003", "10C", new CashPayment(ziad));
+        Booking b = rs.bookAndPay(eiad, "FL-1003", "10C", new CashPayment(eiad));
         rs.cancelBooking(b.getBookingId());
         assertThrows(Exception.class, () -> rs.cancelBooking(b.getBookingId()));
     }
@@ -74,15 +74,15 @@ class ReservationSystemTest {
 
     @Test
     void doubleBookingSameSeat_isRejected() throws Exception {
-        rs.bookAndPay(ziad, "FL-1003", "14A", new CashPayment(ziad));
+        rs.bookAndPay(eiad, "FL-1003", "14A", new CashPayment(eiad));
         assertThrows(airline.exceptions.SeatNotAvailableException.class,
                 () -> rs.bookAndPay(sara, "FL-1003", "14A", new CashPayment(sara)));
     }
 
     @Test
     void payingTwiceForSameBooking_isRejected() throws Exception {
-        Booking b = rs.bookAndPay(ziad, "FL-1003", "15A", new CashPayment(ziad));
+        Booking b = rs.bookAndPay(eiad, "FL-1003", "15A", new CashPayment(eiad));
         assertThrows(PaymentFailedException.class,
-                () -> rs.getPaymentManager().pay(b, new CashPayment(ziad)));
+                () -> rs.getPaymentManager().pay(b, new CashPayment(eiad)));
     }
 }

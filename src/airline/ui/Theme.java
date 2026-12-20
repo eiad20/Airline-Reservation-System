@@ -73,7 +73,27 @@ public enum Theme {
             "#18114A", "#21175E", "#2A1D70",
             "#3F2B8A",
             "#E6007E", "#FFFFFF",
-            "#FFFFFF", "#C4B5FD", "#E9D5FF");
+            "#FFFFFF", "#C4B5FD", "#E9D5FF"),
+
+    VENICE_MERINO(
+            "Venice & Merino",
+            true,
+            "#F5EEDD", "#D8E7F5",
+            "#E8F1F8",
+            "#FFFFFF", "#F8F4EA", "#EAF3FA",
+            "#84B3CE",
+            "#16587B", "#F5EEDD",
+            "#103D56", "#4F7A94", "#16587B"),
+
+    VENICE_BLUE(
+            "Venice Blue",
+            false,
+            "#0E3B54", "#16587B",
+            "#0A2C40",
+            "#134866", "#185678", "#1E658C",
+            "#3B7EA1",
+            "#84B3CE", "#0A2C40",
+            "#F5EEDD", "#B6D3E4", "#E6DFCE");
 
     public final String displayName;
     public final boolean light;

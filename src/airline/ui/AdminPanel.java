@@ -3,12 +3,20 @@ package airline.ui;
 import airline.ReservationSystem;
 import airline.booking.Booking;
 import airline.booking.BookingStatus;
+import airline.exceptions.InvalidInputException;
+import airline.flights.Aircraft;
+import airline.flights.Airline;
+import airline.flights.CharterFlight;
+import airline.flights.DomesticFlight;
 import airline.flights.Flight;
+import airline.flights.InternationalFlight;
 import airline.payment.Payment;
 import airline.payment.PaymentStatus;
 import airline.users.Admin;
 import airline.users.Passenger;
 import airline.users.Person;
+import airline.util.IdGenerator;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -17,19 +25,28 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.effect.DropShadow;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -77,6 +94,7 @@ public class AdminPanel extends VBox {
     private final Label titleLabel = new Label("Admin Dashboard");
     private final Label subtitleLabel = new Label("Fleet operations, passenger directory, and booking oversight");
     private final Label syncLabel = new Label("Synced");
+    private final Button addFlightBtn = new Button("+ Add Flight");
     private final Button refreshBtn = new Button("\u21BB Refresh");
     private final Label flightsStat = kpiValue("#F8FAFC");
     private final Label flightsSub = kpiSub();
@@ -134,6 +152,10 @@ public class AdminPanel extends VBox {
                 + "-fx-font-size: 11px; -fx-font-weight: bold; -fx-background-radius: 999; "
                 + "-fx-border-color: #1E324B; -fx-border-radius: 999; -fx-padding: 5 12 5 12;");
 
+        addFlightBtn.setStyle(REFRESH_BTN);
+        addFlightBtn.setCursor(Cursor.HAND);
+        addFlightBtn.setOnAction(e -> openAddFlightDialog());
+
         refreshBtn.setStyle(REFRESH_BTN);
         refreshBtn.setCursor(Cursor.HAND);
         refreshBtn.setOnAction(e -> refresh());
@@ -141,7 +163,7 @@ public class AdminPanel extends VBox {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        HBox header = new HBox(12, titleBox, spacer, syncLabel, refreshBtn);
+        HBox header = new HBox(10, titleBox, spacer, syncLabel, addFlightBtn, refreshBtn);
         header.setAlignment(Pos.CENTER_LEFT);
         return header;
     }
@@ -292,8 +314,11 @@ public class AdminPanel extends VBox {
         syncLabel.setStyle("-fx-background-color: " + theme.surfaceAlt + "; -fx-text-fill: " + theme.textMuted
                 + "; -fx-font-size: 11px; -fx-font-weight: bold; -fx-background-radius: 999; "
                 + "-fx-border-color: " + theme.border + "; -fx-border-radius: 999; -fx-padding: 5 12 5 12;");
-        refreshBtn.setStyle("-fx-background-color: " + theme.accent + "; -fx-text-fill: " + theme.accentText
+        addFlightBtn.setStyle("-fx-background-color: " + theme.accent + "; -fx-text-fill: " + theme.accentText
                 + "; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 8; -fx-padding: 8 16 8 16;");
+        refreshBtn.setStyle("-fx-background-color: " + theme.surfaceAlt + "; -fx-text-fill: " + theme.textPrimary
+                + "; -fx-border-color: " + theme.border + "; -fx-border-radius: 8; -fx-font-weight: bold; "
+                + "-fx-font-size: 12px; -fx-background-radius: 8; -fx-padding: 8 16 8 16;");
 
         for (Label v : List.of(flightsStat, usersStat, bookingsStat)) {
             v.setStyle("-fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: " + theme.textPrimary + ";");
@@ -500,9 +525,215 @@ public class AdminPanel extends VBox {
         }
     }
 
+    private void openAddFlightDialog() {
+        Dialog<Flight> dialog = new Dialog<>();
+        dialog.initStyle(StageStyle.UNDECORATED);
+        if (getScene() != null && getScene().getWindow() != null) {
+            dialog.initOwner(getScene().getWindow());
+        }
+        dialog.setTitle("Schedule New Flight");
+        dialog.setHeaderText(null);
+        dialog.setGraphic(null);
+
+        ButtonType createType = new ButtonType("Schedule Flight", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(createType, ButtonType.CANCEL);
+
+        var airports = FXCollections.observableArrayList(
+                "CAI", "LHR", "DXB", "IST", "SSH", "JFK", "LAX", "CDG",
+                "NRT", "GRU", "RUH", "JED", "SIN", "SYD", "MAD", "FCO", "SVO");
+
+        ComboBox<String> typeBox = new ComboBox<>(
+                FXCollections.observableArrayList("International", "Domestic", "Charter"));
+        typeBox.setValue("International");
+        typeBox.setMaxWidth(Double.MAX_VALUE);
+
+        ComboBox<String> originBox = new ComboBox<>(airports);
+        originBox.setEditable(true);
+        originBox.setValue("CAI");
+        originBox.setMaxWidth(Double.MAX_VALUE);
+
+        ComboBox<String> destBox = new ComboBox<>(airports);
+        destBox.setEditable(true);
+        destBox.setValue("CDG");
+        destBox.setMaxWidth(Double.MAX_VALUE);
+
+        ComboBox<String> airlineBox = new ComboBox<>(FXCollections.observableArrayList(
+                "EgyptAir (MS)", "Emirates (EK)", "British Airways (BA)",
+                "All Nippon Airways (NH)", "Nile Executive Charter (NX)"));
+        airlineBox.setValue("EgyptAir (MS)");
+        airlineBox.setMaxWidth(Double.MAX_VALUE);
+
+        ComboBox<String> aircraftBox = new ComboBox<>(FXCollections.observableArrayList(
+                "Airbus A320 (180 seats)", "Boeing 787-9 (240 seats)",
+                "Boeing 777-300ER (300 seats)", "Gulfstream G650 (18 seats)"));
+        aircraftBox.setValue("Boeing 787-9 (240 seats)");
+        aircraftBox.setMaxWidth(Double.MAX_VALUE);
+
+        DatePicker depDate = new DatePicker(LocalDate.now().plusDays(1));
+        depDate.setMaxWidth(Double.MAX_VALUE);
+        TextField depTimeField = new TextField("10:00");
+        depTimeField.setPromptText("HH:mm");
+        TextField durationField = new TextField("4.5");
+        durationField.setPromptText("Hours");
+        TextField priceField = new TextField("450.00");
+        priceField.setPromptText("USD");
+
+        // Type-specific fields
+        TextField taxField = new TextField("85.00");
+        CheckBox visaCheck = new CheckBox("Visa Required");
+        visaCheck.setSelected(true);
+        visaCheck.setStyle("-fx-text-fill: " + currentTheme.textPrimary + "; -fx-font-weight: bold;");
+        HBox intlBox = new HBox(10, dialogLabel("Intl Tax ($):"), taxField, visaCheck);
+        intlBox.setAlignment(Pos.CENTER_LEFT);
+
+        TextField charterFeeField = new TextField("2500.00");
+        TextField minPaxField = new TextField("6");
+        HBox charterBox = new HBox(10, dialogLabel("Charter Fee ($):"), charterFeeField, dialogLabel("Min Pax:"), minPaxField);
+        charterBox.setAlignment(Pos.CENTER_LEFT);
+        charterBox.setVisible(false);
+        charterBox.setManaged(false);
+
+        String fStyle = dialogFieldStyle();
+        for (TextField tf : List.of(depTimeField, durationField, priceField, taxField, charterFeeField, minPaxField)) {
+            tf.setStyle(fStyle);
+        }
+        originBox.getEditor().setStyle("-fx-background-color: transparent; -fx-text-fill: " + currentTheme.textPrimary + ";");
+        destBox.getEditor().setStyle("-fx-background-color: transparent; -fx-text-fill: " + currentTheme.textPrimary + ";");
+
+        typeBox.setOnAction(e -> {
+            String t = typeBox.getValue();
+            boolean isIntl = "International".equals(t);
+            boolean isCharter = "Charter".equals(t);
+            intlBox.setVisible(isIntl);
+            intlBox.setManaged(isIntl);
+            charterBox.setVisible(isCharter);
+            charterBox.setManaged(isCharter);
+            if (isCharter) {
+                aircraftBox.setValue("Gulfstream G650 (18 seats)");
+                airlineBox.setValue("Nile Executive Charter (NX)");
+            }
+            dialog.getDialogPane().getScene().getWindow().sizeToScene();
+        });
+
+        GridPane grid = new GridPane();
+        grid.setHgap(12);
+        grid.setVgap(10);
+        grid.setPadding(new Insets(16, 20, 12, 20));
+        grid.setStyle("-fx-background-color: " + currentTheme.bg + ";");
+
+        grid.add(dialogLabel("Flight Type:"), 0, 0);   grid.add(typeBox, 1, 0, 3, 1);
+        grid.add(dialogLabel("Origin:"), 0, 1);        grid.add(originBox, 1, 1);
+        grid.add(dialogLabel("Destination:"), 2, 1);   grid.add(destBox, 3, 1);
+        grid.add(dialogLabel("Airline:"), 0, 2);       grid.add(airlineBox, 1, 2, 3, 1);
+        grid.add(dialogLabel("Aircraft:"), 0, 3);      grid.add(aircraftBox, 1, 3, 3, 1);
+        grid.add(dialogLabel("Departure Date:"), 0, 4);grid.add(depDate, 1, 4);
+        grid.add(dialogLabel("Time (HH:mm):"), 2, 4);  grid.add(depTimeField, 3, 4);
+        grid.add(dialogLabel("Duration (hrs):"), 0, 5);grid.add(durationField, 1, 5);
+        grid.add(dialogLabel("Base Price ($):"), 2, 5);grid.add(priceField, 3, 5);
+        grid.add(intlBox, 0, 6, 4, 1);
+        grid.add(charterBox, 0, 7, 4, 1);
+
+        VBox wrapper = new VBox(0, buildCustomDialogHeader("✈  Schedule New Flight", dialog), grid);
+        wrapper.setStyle("-fx-background-color: " + currentTheme.bg + ";");
+        dialog.getDialogPane().setContent(wrapper);
+        dialog.getDialogPane().setPadding(Insets.EMPTY);
+        styleDialogPane(dialog.getDialogPane(), false);
+        dialog.setOnShowing(e -> styleDialogPane(dialog.getDialogPane(), false));
+
+        final Flight[] created = new Flight[1];
+        Button okBtn = (Button) dialog.getDialogPane().lookupButton(createType);
+        okBtn.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
+            boolean ok = UiErrors.run(() -> {
+                String orig = originBox.getEditor().getText().trim().toUpperCase(Locale.ROOT);
+                String dest = destBox.getEditor().getText().trim().toUpperCase(Locale.ROOT);
+                if (orig.isBlank() || dest.isBlank()) {
+                    throw new InvalidInputException("Origin and destination codes are required.");
+                }
+                if (orig.equalsIgnoreCase(dest)) {
+                    throw new InvalidInputException("Origin and destination must be different.");
+                }
+                LocalDate date = depDate.getValue();
+                if (date == null) {
+                    throw new InvalidInputException("Please select a departure date.");
+                }
+                LocalTime time;
+                try {
+                    time = LocalTime.parse(depTimeField.getText().trim());
+                } catch (Exception ex) {
+                    throw new InvalidInputException("Departure time must be in HH:mm format (e.g. 14:30).");
+                }
+                double durationHrs;
+                double basePrice;
+                try {
+                    durationHrs = Double.parseDouble(durationField.getText().trim());
+                    basePrice = Double.parseDouble(priceField.getText().trim());
+                } catch (NumberFormatException ex) {
+                    throw new InvalidInputException("Duration and Base Price must be valid numbers.");
+                }
+                if (durationHrs <= 0.0 || basePrice <= 0.0) {
+                    throw new InvalidInputException("Duration and Base Price must be positive.");
+                }
+
+                LocalDateTime dep = LocalDateTime.of(date, time);
+                LocalDateTime arr = dep.plusMinutes(Math.round(durationHrs * 60.0));
+                Airline airline = parseAirline(airlineBox.getValue());
+                Aircraft aircraft = parseAircraft(aircraftBox.getValue());
+                String flightId = IdGenerator.next("FL", 1001);
+
+                String t = typeBox.getValue();
+                Flight flight;
+                if ("Domestic".equals(t)) {
+                    flight = new DomesticFlight(flightId, orig, dest, dep, arr, basePrice, aircraft, airline);
+                } else if ("Charter".equals(t)) {
+                    double fee = Double.parseDouble(charterFeeField.getText().trim());
+                    int minPax = Integer.parseInt(minPaxField.getText().trim());
+                    flight = new CharterFlight(flightId, orig, dest, dep, arr, basePrice, aircraft, airline, fee, minPax);
+                } else {
+                    double tax = Double.parseDouble(taxField.getText().trim());
+                    flight = new InternationalFlight(
+                            flightId, orig, dest, dep, arr, basePrice, aircraft, airline, visaCheck.isSelected(), tax);
+                }
+
+                rs.getFlightManager().addFlight(flight);
+                created[0] = flight;
+            });
+            if (!ok) {
+                ev.consume();
+            }
+        });
+
+        dialog.setResultConverter(bt -> bt == createType ? created[0] : null);
+        dialog.showAndWait().ifPresent(f -> {
+            refresh();
+            notifyDataChanged();
+        });
+    }
+
+    private static Airline parseAirline(String label) {
+        if (label == null) return new Airline("EgyptAir", "MS");
+        return switch (label) {
+            case "Emirates (EK)" -> new Airline("Emirates", "EK");
+            case "British Airways (BA)" -> new Airline("British Airways", "BA");
+            case "All Nippon Airways (NH)" -> new Airline("All Nippon Airways", "NH");
+            case "Nile Executive Charter (NX)" -> new Airline("Nile Executive Charter", "NX");
+            default -> new Airline("EgyptAir", "MS");
+        };
+    }
+
+    private static Aircraft parseAircraft(String label) {
+        if (label == null) return new Aircraft("Boeing 787-9", 240, 9);
+        return switch (label) {
+            case "Airbus A320 (180 seats)" -> new Aircraft("Airbus A320", 180, 6);
+            case "Boeing 777-300ER (300 seats)" -> new Aircraft("Boeing 777-300ER", 300, 10);
+            case "Gulfstream G650 (18 seats)" -> new Aircraft("Gulfstream G650", 18, 2);
+            default -> new Aircraft("Boeing 787-9", 240, 9);
+        };
+    }
+
     private void removeFlight() {
         Flight f = flightTable.getSelectionModel().getSelectedItem();
-        if (f != null && confirm("Remove flight " + f.getFlightId() + "?")
+        if (f != null && confirm("Remove Flight", "Remove flight " + f.getFlightId()
+                + " (" + f.getOrigin() + " \u2192 " + f.getDestination() + ") from the schedule?")
                 && UiErrors.run(() -> rs.getFlightManager().removeFlight(f.getFlightId()))) {
             refresh();
             notifyDataChanged();
@@ -516,7 +747,7 @@ public class AdminPanel extends VBox {
             new Alert(Alert.AlertType.INFORMATION, "Only passengers can be removed here.").showAndWait();
             return;
         }
-        if (confirm("Remove passenger " + p.getName() + "?")
+        if (confirm("Remove Passenger", "Remove passenger " + p.getName() + " (" + p.getId() + ")?")
                 && UiErrors.run(() -> rs.getUserManager().removeUser(p.getId()))) {
             refresh();
             notifyDataChanged();
@@ -525,7 +756,7 @@ public class AdminPanel extends VBox {
 
     private void cancelBooking() {
         Booking b = bookingTable.getSelectionModel().getSelectedItem();
-        if (b != null && confirm("Cancel booking " + b.getBookingId() + " (refunds if paid)?")
+        if (b != null && confirm("Cancel Booking", "Cancel booking " + b.getBookingId() + " (refunds if paid)?")
                 && UiErrors.run(() -> rs.cancelBooking(b.getBookingId()))) {
             refresh();
             notifyDataChanged();
@@ -552,11 +783,114 @@ public class AdminPanel extends VBox {
         return false;
     }
 
-    private static boolean confirm(String msg) {
-        return new Alert(Alert.AlertType.CONFIRMATION, msg)
-                .showAndWait()
-                .filter(bt -> bt == ButtonType.OK)
-                .isPresent();
+    private boolean confirm(String heading, String msg) {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.initStyle(StageStyle.UNDECORATED);
+        if (getScene() != null && getScene().getWindow() != null) {
+            dialog.initOwner(getScene().getWindow());
+        }
+        dialog.setTitle(heading);
+        dialog.setHeaderText(null);
+        dialog.setGraphic(null);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+
+        Label body = new Label(msg);
+        body.setWrapText(true);
+        body.setMaxWidth(360);
+        body.setStyle("-fx-font-size: 13px; -fx-text-fill: " + currentTheme.textPrimary + ";");
+        VBox bodyWrap = new VBox(body);
+        bodyWrap.setPadding(new Insets(18, 22, 12, 22));
+
+        VBox wrapper = new VBox(0, buildCustomDialogHeader(heading, dialog), bodyWrap);
+        wrapper.setStyle("-fx-background-color: " + currentTheme.bg + ";");
+        dialog.getDialogPane().setContent(wrapper);
+        dialog.getDialogPane().setPadding(Insets.EMPTY);
+        styleDialogPane(dialog.getDialogPane(), true);
+        dialog.setOnShowing(e -> styleDialogPane(dialog.getDialogPane(), true));
+        return dialog.showAndWait().filter(bt -> bt == ButtonType.OK).isPresent();
+    }
+
+    private HBox buildCustomDialogHeader(String titleText, Dialog<?> dialog) {
+        Theme t = currentTheme;
+        Label titleLbl = new Label(titleText);
+        titleLbl.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: " + t.accent + ";");
+
+        Label closeX = new Label("\u2715");
+        closeX.setCursor(Cursor.HAND);
+        closeX.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + t.textMuted
+                + "; -fx-padding: 2 6 2 6;");
+        closeX.setOnMouseClicked(e -> {
+            dialog.setResult(null);
+            dialog.close();
+        });
+
+        Region sp = new Region();
+        HBox.setHgrow(sp, Priority.ALWAYS);
+        HBox bar = new HBox(10, titleLbl, sp, closeX);
+        bar.setAlignment(Pos.CENTER_LEFT);
+        bar.setPadding(new Insets(12, 16, 12, 18));
+        bar.setStyle("-fx-background-color: " + t.topBar
+                + "; -fx-border-color: " + t.border + "; -fx-border-width: 0 0 1 0;");
+
+        final double[] drag = new double[2];
+        bar.setOnMousePressed(e -> {
+            Stage st = (Stage) dialog.getDialogPane().getScene().getWindow();
+            drag[0] = st.getX() - e.getScreenX();
+            drag[1] = st.getY() - e.getScreenY();
+        });
+        bar.setOnMouseDragged(e -> {
+            Stage st = (Stage) dialog.getDialogPane().getScene().getWindow();
+            st.setX(e.getScreenX() + drag[0]);
+            st.setY(e.getScreenY() + drag[1]);
+        });
+        return bar;
+    }
+
+    private void styleDialogPane(javafx.scene.control.DialogPane pane, boolean dangerOk) {
+        Theme t = currentTheme;
+        var css = AdminPanel.class.getResource("/airline/ui/resources/style.css");
+        if (css != null && !pane.getStylesheets().contains(css.toExternalForm())) {
+            pane.getStylesheets().add(css.toExternalForm());
+        }
+        pane.setStyle(t.rootCssVariables()
+                + " -fx-background-color: " + t.bg + ";"
+                + " -fx-border-color: " + t.accent + ";"
+                + " -fx-border-width: 1.5;");
+
+        javafx.scene.Node buttonBar = pane.lookup(".button-bar");
+        if (buttonBar != null) {
+            buttonBar.setStyle("-fx-background-color: " + t.bg + "; -fx-padding: 8 18 14 18;");
+        }
+
+        String primaryStyle = dangerOk
+                ? "-fx-background-color: #B91C1C; -fx-text-fill: #FFFFFF; -fx-font-weight: bold; "
+                        + "-fx-background-radius: 7; -fx-padding: 7 16 7 16; -fx-cursor: hand;"
+                : "-fx-background-color: " + t.accent + "; -fx-text-fill: " + t.accentText
+                        + "; -fx-font-weight: bold; -fx-background-radius: 7; -fx-padding: 7 16 7 16; -fx-cursor: hand;";
+        String secondaryStyle = "-fx-background-color: " + t.surfaceAlt + "; -fx-text-fill: " + t.textPrimary
+                + "; -fx-border-color: " + t.border + "; -fx-border-radius: 7; -fx-font-weight: bold; "
+                + "-fx-background-radius: 7; -fx-padding: 7 14 7 14; -fx-cursor: hand;";
+
+        for (ButtonType bt : pane.getButtonTypes()) {
+            javafx.scene.Node btn = pane.lookupButton(bt);
+            if (btn instanceof Button b) {
+                boolean isOk = bt.getButtonData() == ButtonBar.ButtonData.OK_DONE
+                        || bt == ButtonType.OK;
+                b.setStyle(isOk ? primaryStyle : secondaryStyle);
+            }
+        }
+    }
+
+    private Label dialogLabel(String text) {
+        Label l = new Label(text);
+        l.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + currentTheme.textPrimary + ";");
+        return l;
+    }
+
+    private String dialogFieldStyle() {
+        return "-fx-background-color: " + currentTheme.surfaceAlt + "; -fx-text-fill: " + currentTheme.textPrimary
+                + "; -fx-prompt-text-fill: " + currentTheme.textMuted + "; -fx-border-color: " + currentTheme.border
+                + "; -fx-border-radius: 7; -fx-background-radius: 7; -fx-padding: 6 10 6 10; -fx-font-size: 12px;";
     }
 
     private static <T> TableColumn<T, String> col(String name, double w, Function<T, String> f) {

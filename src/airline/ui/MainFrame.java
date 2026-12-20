@@ -26,6 +26,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.stage.Stage;
 
 // main window shell wiring all 5 modules together plus csv auto save on every change
 public class MainFrame extends StackPane {
@@ -43,6 +44,11 @@ public class MainFrame extends StackPane {
     private final Label brandLabel = new Label("\u2708 AIRLINE RESERVATION");
     private final Label userStatus = new Label("Guest");
     private final ComboBox<Theme> themePicker = new ComboBox<>(FXCollections.observableArrayList(Theme.values()));
+    private final HBox windowControls = new HBox(4);
+    private final Label minWinBtn = new Label("\u2014");
+    private final Label maxWinBtn = new Label("\u25A1");
+    private final Label closeWinBtn = new Label("\u2715");
+    private Stage hostStage;
     private HBox topBar;
     private Theme currentTheme = Theme.NAVY_GOLD;
     private final Map<Screen, Label> navButtons = new LinkedHashMap<>();
@@ -99,6 +105,7 @@ public class MainFrame extends StackPane {
         screens.put(Screen.BOOKINGS, bookings);
         screens.put(Screen.PAYMENT, paymentHost);
         screens.put(Screen.ADMIN, admin);
+        content.setMinSize(0.0, 0.0);
         content.getChildren().addAll(screens.values());
 
         shell.setTop(buildTopBar());
@@ -117,6 +124,43 @@ public class MainFrame extends StackPane {
         abandonCheckout();
         radar.stopAnimation();
         admin.stopAnimation();
+    }
+
+    /**
+     * Attaches minimize, maximize/restore, close, and top-bar drag behavior for an undecorated window.
+     */
+    public void attachWindowControls(Stage stage) {
+        this.hostStage = stage;
+        windowControls.setVisible(stage != null);
+        windowControls.setManaged(stage != null);
+        if (stage == null) return;
+
+        minWinBtn.setOnMouseClicked(e -> { e.consume(); stage.setIconified(true); });
+        maxWinBtn.setOnMouseClicked(e -> {
+            e.consume();
+            stage.setMaximized(!stage.isMaximized());
+            maxWinBtn.setText(stage.isMaximized() ? "\u2750" : "\u25A1");
+        });
+        closeWinBtn.setOnMouseClicked(e -> { e.consume(); stage.close(); });
+
+        final double[] dragOffset = new double[2];
+        topBar.setOnMousePressed(e -> {
+            if (e.getClickCount() == 2) {
+                stage.setMaximized(!stage.isMaximized());
+                maxWinBtn.setText(stage.isMaximized() ? "\u2750" : "\u25A1");
+                return;
+            }
+            if (!stage.isMaximized()) {
+                dragOffset[0] = stage.getX() - e.getScreenX();
+                dragOffset[1] = stage.getY() - e.getScreenY();
+            }
+        });
+        topBar.setOnMouseDragged(e -> {
+            if (!stage.isMaximized()) {
+                stage.setX(e.getScreenX() + dragOffset[0]);
+                stage.setY(e.getScreenY() + dragOffset[1]);
+            }
+        });
     }
 
     // flushes current state to data/*.csv after mutations so changes survive even a sudden exit
@@ -309,15 +353,17 @@ public class MainFrame extends StackPane {
         if (theme == null) return;
         this.currentTheme = theme;
         setStyle(theme.rootCssVariables());
-        shell.setStyle("-fx-background-color: " + theme.bg + ";");
+        shell.setStyle("-fx-background-color: " + theme.bg
+                + "; -fx-border-color: " + theme.border + "; -fx-border-width: 1;");
         if (topBar != null) {
             topBar.setStyle("-fx-background-color: " + theme.topBar
                     + "; -fx-border-color: " + theme.border + "; -fx-border-width: 0 0 1 0;");
         }
         brandLabel.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + theme.accent + ";");
-        userStatus.setStyle("-fx-font-size: 11.5px; -fx-text-fill: " + theme.textNav + "; -fx-padding: 0 12 0 0;");
+        userStatus.setStyle("-fx-font-size: 11.5px; -fx-text-fill: " + theme.textNav + "; -fx-padding: 0 8 0 0;");
         themePicker.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-background-color: " + theme.surfaceAlt
                 + "; -fx-border-color: " + theme.border + "; -fx-border-radius: 7; -fx-background-radius: 7;");
+        styleWindowButtons();
 
         Screen cur = Navigator.current();
         Screen navHighlight = (cur == Screen.BOOKING || cur == Screen.PAYMENT) ? Screen.FLIGHTS : cur;
@@ -329,6 +375,7 @@ public class MainFrame extends StackPane {
         }
 
         login.applyTheme(theme);
+        radar.applyTheme(theme.light, theme.bg, theme.accent, theme.accentText);
         flights.applyTheme(theme);
         bookingPanel.applyTheme(theme);
         bookings.applyTheme(theme);
@@ -350,12 +397,43 @@ public class MainFrame extends StackPane {
         themePicker.setPrefWidth(165);
         themePicker.setOnAction(e -> applyTheme(themePicker.getValue()));
 
-        userStatus.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #CBD5E1; -fx-padding: 0 12 0 0;");
-        topBar = new HBox(10, brandLabel, navBar, spacer, themePicker, userStatus);
+        userStatus.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #CBD5E1; -fx-padding: 0 8 0 0;");
+
+        for (Label wb : java.util.List.of(minWinBtn, maxWinBtn, closeWinBtn)) {
+            wb.setCursor(Cursor.HAND);
+            wb.setAlignment(Pos.CENTER);
+            wb.setMinSize(30, 26);
+            wb.setPrefSize(30, 26);
+        }
+        windowControls.getChildren().setAll(minWinBtn, maxWinBtn, closeWinBtn);
+        windowControls.setAlignment(Pos.CENTER_RIGHT);
+        windowControls.setVisible(hostStage != null);
+        windowControls.setManaged(hostStage != null);
+        styleWindowButtons();
+
+        topBar = new HBox(10, brandLabel, navBar, spacer, themePicker, userStatus, windowControls);
         topBar.setAlignment(Pos.CENTER_LEFT);
-        topBar.setPadding(new Insets(10, 16, 10, 16));
+        topBar.setPadding(new Insets(10, 12, 10, 16));
         topBar.setStyle("-fx-background-color: #091526; -fx-border-color: #1E324B; -fx-border-width: 0 0 1 0;");
         return topBar;
+    }
+
+    private void styleWindowButtons() {
+        String idle = "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + currentTheme.textNav
+                + "; -fx-background-color: transparent; -fx-background-radius: 6;";
+        String hover = "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + currentTheme.textPrimary
+                + "; -fx-background-color: " + currentTheme.surfaceAlt + "; -fx-background-radius: 6;";
+        String closeHover = "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF; "
+                + "-fx-background-color: #DC2626; -fx-background-radius: 6;";
+
+        for (Label wb : java.util.List.of(minWinBtn, maxWinBtn)) {
+            wb.setStyle(idle);
+            wb.setOnMouseEntered(e -> wb.setStyle(hover));
+            wb.setOnMouseExited(e -> wb.setStyle(idle));
+        }
+        closeWinBtn.setStyle(idle);
+        closeWinBtn.setOnMouseEntered(e -> closeWinBtn.setStyle(closeHover));
+        closeWinBtn.setOnMouseExited(e -> closeWinBtn.setStyle(idle));
     }
 
     private void rebuildNav() {

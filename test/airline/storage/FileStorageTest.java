@@ -87,7 +87,7 @@ class FileStorageTest {
                 "PS-2002", "Omar Flyer", "omar@airline.com", "+201000000002",
                 Person.hashPassword("pass1234"), "EG222222", "Egyptian", 500.0, 14500));
         rs.getUserManager().register(new VIPPassenger(
-                "PS-2003", "Ziad VIP", "ziad@airline.com", "+201000000003",
+                "PS-2003", "Eiad VIP", "eiad@airline.com", "+201000000003",
                 Person.hashPassword("pass1234"), "EG333333", "Egyptian", 1250.50, 35));
         rs.getUserManager().register(new Admin(
                 "AD-3001", "System Admin", "admin@airline.com", "+201000000004",
@@ -107,9 +107,9 @@ class FileStorageTest {
         FrequentFlyer omar = assertInstanceOf(FrequentFlyer.class, loaded.getUserManager().findById("PS-2002"));
         assertEquals(14500, omar.getMiles());
 
-        VIPPassenger ziad = assertInstanceOf(VIPPassenger.class, loaded.getUserManager().findById("PS-2003"));
-        assertEquals(35, ziad.getExtraBaggage());
-        assertEquals(1250.50, ziad.getWalletBalance(), 0.0001);
+        VIPPassenger eiad = assertInstanceOf(VIPPassenger.class, loaded.getUserManager().findById("PS-2003"));
+        assertEquals(35, eiad.getExtraBaggage());
+        assertEquals(1250.50, eiad.getWalletBalance(), 0.0001);
 
         Person admin = loaded.getUserManager().login("admin@airline.com", "admin123");
         assertInstanceOf(Admin.class, admin);
@@ -121,34 +121,34 @@ class FileStorageTest {
         Flight flight = new DomesticFlight(
                 "FL-1010", "CAI", "LXR", DEP, ARR, 200.0,
                 new Aircraft("Airbus A320", 180, 6), new Airline("EgyptAir", "MS"));
-        Passenger ziad = new VIPPassenger(
-                "PS-2010", "Ziad", "ziad@airline.com", "+201012345678",
+        Passenger eiad = new VIPPassenger(
+                "PS-2010", "Eiad", "eiad@airline.com", "+201012345678",
                 Person.hashPassword("pass1234"), "EG445566", "Egyptian", 1000.0, 30);
         rs.getFlightManager().addFlight(flight);
-        rs.getUserManager().register(ziad);
+        rs.getUserManager().register(eiad);
 
         // create one confirmed booking paid by wallet, one pending booking, and one card payment + cash payment
         Seat seat10A = rs.getBookingManager().getSeatMap("FL-1010").getSeat("10A");
-        Booking confirmed = rs.getBookingManager().createBooking(ziad, flight, seat10A);
-        Payment walletPay = rs.getPaymentManager().pay(confirmed, new WalletPayment(ziad));
+        Booking confirmed = rs.getBookingManager().createBooking(eiad, flight, seat10A);
+        Payment walletPay = rs.getPaymentManager().pay(confirmed, new WalletPayment(eiad));
         rs.getBookingManager().confirmBooking(confirmed.getBookingId(), walletPay.getPaymentId());
 
         Seat seat10B = rs.getBookingManager().getSeatMap("FL-1010").getSeat("10B");
-        Booking pending = rs.getBookingManager().createBooking(ziad, flight, seat10B);
+        Booking pending = rs.getBookingManager().createBooking(eiad, flight, seat10B);
 
         Seat seat10C = rs.getBookingManager().getSeatMap("FL-1010").getSeat("10C");
-        Booking cardBooking = rs.getBookingManager().createBooking(ziad, flight, seat10C);
+        Booking cardBooking = rs.getBookingManager().createBooking(eiad, flight, seat10C);
         String futureExp = YearMonth.now().plusYears(2).format(DateTimeFormatter.ofPattern("MM/yy"));
         Payment cardPay = rs.getPaymentManager().pay(
-                cardBooking, new CreditCardPayment(ziad, "4242424242424242", futureExp));
+                cardBooking, new CreditCardPayment(eiad, "4242424242424242", futureExp));
         rs.getBookingManager().confirmBooking(cardBooking.getBookingId(), cardPay.getPaymentId());
 
         Seat seat10D = rs.getBookingManager().getSeatMap("FL-1010").getSeat("10D");
-        Booking cashBooking = rs.getBookingManager().createBooking(ziad, flight, seat10D);
-        Payment cashPay = rs.getPaymentManager().pay(cashBooking, new CashPayment(ziad));
+        Booking cashBooking = rs.getBookingManager().createBooking(eiad, flight, seat10D);
+        Payment cashPay = rs.getPaymentManager().pay(cashBooking, new CashPayment(eiad));
         rs.getBookingManager().confirmBooking(cashBooking.getBookingId(), cashPay.getPaymentId());
 
-        double expectedWallet = ziad.getWalletBalance();
+        double expectedWallet = eiad.getWalletBalance();
 
         FileStorage storage = new FileStorage(tempDir);
         storage.saveAll(rs);
@@ -156,14 +156,14 @@ class FileStorageTest {
         ReservationSystem loaded = new ReservationSystem();
         storage.loadAll(loaded);
 
-        Passenger ziadLoaded = loaded.getUserManager().findById("PS-2010");
-        assertEquals(expectedWallet, ziadLoaded.getWalletBalance(), 0.0001);
+        Passenger eiadLoaded = loaded.getUserManager().findById("PS-2010");
+        assertEquals(expectedWallet, eiadLoaded.getWalletBalance(), 0.0001);
 
         Booking loadedConfirmed = loaded.getBookingManager().findBookingById(confirmed.getBookingId());
         assertEquals(BookingStatus.CONFIRMED, loadedConfirmed.getStatus());
         assertFalse(loaded.getBookingManager().getSeatMap("FL-1010").getSeat("10A").isAvailable());
         assertSame(loadedConfirmed.getSeat(), loaded.getBookingManager().getSeatMap("FL-1010").getSeat("10A"));
-        assertTrue(ziadLoaded.getBookingIds().contains(confirmed.getBookingId()));
+        assertTrue(eiadLoaded.getBookingIds().contains(confirmed.getBookingId()));
 
         // pending booking must come back cancelled with its seat released
         Booking loadedPending = loaded.getBookingManager().findBookingById(pending.getBookingId());

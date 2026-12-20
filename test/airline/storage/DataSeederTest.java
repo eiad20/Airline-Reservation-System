@@ -36,15 +36,15 @@ class DataSeederTest {
 
         Passenger sara = rs.getUserManager().findById("PS-2001");
         Passenger omar = rs.getUserManager().findById("PS-2002");
-        Passenger ziad = rs.getUserManager().findById("PS-2003");
+        Passenger eiad = rs.getUserManager().findById("PS-2003");
         assertInstanceOf(RegularPassenger.class, sara);
         assertInstanceOf(FrequentFlyer.class, omar);
-        assertInstanceOf(VIPPassenger.class, ziad);
+        assertInstanceOf(VIPPassenger.class, eiad);
         assertEquals(250.0, sara.getWalletBalance(), 0.0001);
-        assertEquals(1250.50, ziad.getWalletBalance(), 0.0001);
+        assertEquals(1250.50, eiad.getWalletBalance(), 0.0001);
 
-        Person ziadLogin = rs.getUserManager().login("ziad@airline.com", "pass1234");
-        assertEquals("PS-2003", ziadLogin.getId());
+        Person eiadLogin = rs.getUserManager().login("eiad@airline.com", "pass1234");
+        assertEquals("PS-2003", eiadLogin.getId());
 
         Person adminLogin = rs.getUserManager().login("admin@airline.com", "admin123");
         assertInstanceOf(Admin.class, adminLogin);

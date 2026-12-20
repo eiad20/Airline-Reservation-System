@@ -169,8 +169,8 @@ public class DataSeeder {
                         12000),
                 new VIPPassenger(
                         "PS-2003",
-                        "Ziad Salama",
-                        "ziad@airline.com",
+                        "Eiad Salama",
+                        "eiad@airline.com",
                         "+201033334444",
                         Person.hashPassword("pass1234"),
                         "EG849201",
@@ -247,11 +247,11 @@ public class DataSeeder {
         try {
             Passenger sara = rs.getUserManager().findById("PS-2001");
             Passenger omar = rs.getUserManager().findById("PS-2002");
-            Passenger ziad = rs.getUserManager().findById("PS-2003");
+            Passenger eiad = rs.getUserManager().findById("PS-2003");
             Passenger layla = rs.getUserManager().findById("PS-2006");
 
             // 1. Confirmed scheduled bookings (modifiable: change seat & cancel allowed)
-            rs.bookAndPay(ziad, "FL-1001", "2A", new CashPayment(ziad));
+            rs.bookAndPay(eiad, "FL-1001", "2A", new CashPayment(eiad));
             rs.bookAndPay(omar, "FL-1002", "8A", new WalletPayment(omar));
             rs.bookAndPay(layla, "FL-1006", "1A", new CashPayment(layla));
 
@@ -260,10 +260,10 @@ public class DataSeeder {
             rs.cancelBooking(cancelled.getBookingId());
 
             // 3. Confirmed IN AIR booking (shows IN AIR badge & locked cancel/change seat)
-            restoreDemoConfirmedBooking(rs, ziad, "FL-1007", "4A");
+            restoreDemoConfirmedBooking(rs, eiad, "FL-1007", "4A");
 
             // 4. Confirmed LANDED booking (shows LANDED / ARRIVED lock)
-            restoreDemoConfirmedBooking(rs, ziad, "FL-1012", "6C");
+            restoreDemoConfirmedBooking(rs, eiad, "FL-1012", "6C");
         } catch (AirlineException | RuntimeException ignored) {
             // keep startup resilient if any demo booking cannot be created
         }

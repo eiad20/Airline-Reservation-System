@@ -176,11 +176,39 @@ public class LoginPanel extends StackPane {
         submitBtn.setCursor(Cursor.HAND);
         submitBtn.setOnAction(e -> handleLogin());
 
+        Label demoCaption = new Label("QUICK DEMO SIGN-IN");
+        demoCaption.setStyle("-fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: #94A3B8; "
+                + "-fx-padding: 6 0 0 0;");
+
+        HBox demoPills = new HBox(6.0,
+                demoPill("Admin", "admin@airline.com", "admin123", "#0F2347", "#D4AF37"),
+                demoPill("VIP", "eiad@airline.com", "pass1234", "#FEF3C7", "#92400E"),
+                demoPill("Frequent", "omar@airline.com", "pass1234", "#DBEAFE", "#1E3A8A"),
+                demoPill("Regular", "sara@airline.com", "pass1234", "#E2E8F0", "#334155"));
+
         loginForm.getChildren().addAll(
                 labeledField("Email", loginEmailField),
                 labeledField("Password", loginPasswordField),
-                submitBtn
+                submitBtn,
+                demoCaption,
+                demoPills
         );
+    }
+
+    private Button demoPill(String label, String email, String password, String bgHex, String fgHex) {
+        Button pill = new Button(label);
+        pill.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(pill, Priority.ALWAYS);
+        pill.setCursor(Cursor.HAND);
+        pill.setStyle("-fx-background-color: " + bgHex + "; -fx-text-fill: " + fgHex
+                + "; -fx-font-size: 10.5px; -fx-font-weight: bold; -fx-background-radius: 7; "
+                + "-fx-padding: 6 8 6 8;");
+        pill.setOnAction(e -> {
+            loginEmailField.setText(email);
+            loginPasswordField.setText(password);
+            handleLogin();
+        });
+        return pill;
     }
 
     private void buildRegisterForm() {
